@@ -1,3 +1,4 @@
+import {woodland,oakGrain,lantern} from './woodland.js'
 import {allowed,route,planterZ} from './path.js'
 import {limestone,foliage,poolSurface} from './detail.js'
 import * as T from 'three'
@@ -36,8 +37,8 @@ async function asset(n){
  return {g,mat,h:box.max.y-box.min.y}
 }
 const V=(...xyz)=>new T.Vector3(...xyz)
-// Continue the original landscape seed after V13’s grain generator.
-let seed=1908260013
+// Preserve the V16 planting layout independently of the timber texture.
+let seed=955783725
 function random(){return (seed=seed*16807%2147483647)/2147483647}
 const rand=(a,b)=>a+(b-a)*random()
 function fallback(error){
@@ -69,17 +70,11 @@ async function start(){
  function add(o,x=0,y=0,z=0){scene.add(o);o.position.set(x,y,z);return o}
  const mat=(color,props)=>new T.MeshLambertMaterial({color,...props})
  const surface=limestone()
- const stem=document.createElement('canvas')
- stem.width=128;stem.height=256
- const brush=stem.getContext('2d')
- for(let i=0;i<128;i++){
-  brush.fillStyle='hsl(35 12% '+rand(48,97)+'%)'
-  brush.fillRect(i,0,1,256)
- }
- const timber=new T.CanvasTexture(stem)
+ const timber=oakGrain()
  const solid=color=>new T.MeshBasicMaterial({color})
- const concrete=mat(0x998678), bronze=mat(0x36271f),charcoal=mat(0x20221f),wood=mat(0x915739)
+ const concrete=mat(0x998678), bronze=mat(0x36271f),charcoal=mat(0x20221f),wood=mat(0x805439)
  const warm=solid(0xffc676),lamp=solid(0xffe6a8),floor=mat(0x74665a)
+ lamp.map=lantern()
  const batches=new Map()
  function box(x,y,z,w,h,d,m){
   if(!batches.has(m))batches.set(m,[])
@@ -317,6 +312,7 @@ async function start(){
   const size=rand(1.1,2.8)
   batches.get(leaves[j%4]).push(new T.PlaneGeometry(size,size).rotateY(j*2.4).translate(x,rand(.23,1.5),z))
  }
+ woodland(batches,leaves)
  for(const [material,list] of batches){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
   const part=add(new T.Mesh(geo,material))
@@ -337,32 +333,41 @@ async function start(){
  const light=(x,y,z,p,d)=>add(new T.PointLight(0xffa350,p,d,1.65),x,y,z)
  const fire=light(0,.94,-4.8,6,5)
  const pendants=[-2.4,-1,.4].map(z=>light(7,2.12,z,9,4))
- const lights=[light(7.6,2.55,3.62,10,5),light(7.6,2.55,-4.55,10,5),light(3.8,2,3,12,6),light(-3.6,.8,-1,6,4),light(-3.6,.8,3,6,4)]
+ const uplight=add(new T.SpotLight(0xffaf65,28,8,.54,.77,1.5),-3.82,.21,-2.9)
+ uplight.target=add(new T.Object3D(),-4,2.2,-3.84)
+ const lights=[uplight,light(7.6,2.55,3.62,10,5),light(7.6,2.55,-4.55,10,5),light(3.8,2,3,12,6),light(-3.6,.8,-1,6,4),light(-3.6,.8,3,6,4)]
  const glow=document.createElement('canvas')
  glow.width=glow.height=128
  const brushFire=glow.getContext('2d')
- const ember=brushFire.createRadialGradient(64,75,0,64,75,53)
- ember.addColorStop(0,'#fffbdf');ember.addColorStop(.28,'#ffd073f5')
- ember.addColorStop(.54,'#ff791897');ember.addColorStop(1,'#ec491000')
- brushFire.fillStyle=ember;brushFire.fillRect(0,0,128,128)
+ const ember=brushFire.createLinearGradient(0,128,0,0)
+ ember.addColorStop(0,'#ff610c35');ember.addColorStop(.18,'#ffac35cd')
+ ember.addColorStop(.42,'#ff9625b0');ember.addColorStop(.75,'#ff480663')
+ ember.addColorStop(1,'#ff410000')
+ brushFire.fillStyle=ember
+ brushFire.beginPath();brushFire.moveTo(78,0)
+ brushFire.bezierCurveTo(41,39,141,65,101,128)
+ brushFire.lineTo(18,128);brushFire.bezierCurveTo(-2,81,64,75,78,0);brushFire.fill()
  const flameMat=new T.SpriteMaterial({map:new T.CanvasTexture(glow),blending:T.AdditiveBlending,depthWrite:false})
  const flames=[]
- for(let i=0;i<18;i++){
-  const f=add(new T.Sprite(flameMat),rand(-.23,.23),.62,-4.8+rand(-.18,.18))
-  f.scale.x=rand(.09,.19);flames.push(f)
+ for(let i=0;i<24;i++){
+  const a=i*2.4,r=.27*Math.sqrt(i/24)
+  const f=add(new T.Sprite(flameMat),r*Math.cos(a),.51,-4.8+r*Math.sin(a))
+  f.center.set(.5,0)
+  f.scale.x=rand(.105,.21)
+  flames.push(f)
  }
  let dusk=true
  function lighting(){
   revision++
   water.uniforms.sunlight.value=dusk?0:1
   hemi.color.set(dusk?0xb9d3f5:0xe2edff)
-  hemi.intensity=dusk?1.65:2.45
+  hemi.intensity=dusk?1.35:2.45
   sun.position.set(...(dusk?[-13,7,4]:[-9,14,8]))
   sun.color.set(dusk?0xffbd80:0xffedcd)
-  sun.intensity=dusk?1.65:3.1
+  sun.intensity=dusk?1.28:3.1
   renderer.shadowMap.needsUpdate=true
   woods.color.setScalar(dusk?.94:2.1)
-  scene.fog.color.set(dusk?0x536579:0xbac9bc)
+  scene.fog.color.set(dusk?0x3f4d5c:0xbac9bc)
   lamp.color.set(dusk?0xffe6a8:0xc1b198)
   warm.color.set(dusk?0xffc676:0x9d876d)
   pendants.forEach(o=>o.intensity=dusk?6.2:2.1)
@@ -374,7 +379,11 @@ async function start(){
   if(changed)revision++
   water.uniforms.time.value=sec
   fire.intensity=5.5+.7*Math.sin(7*sec)
-  flames.forEach((f,i)=>{f.scale.y=.45+.19*Math.sin(sec*(5+i%3)+i*5);f.position.y=.55+f.scale.y*.37})
+  flames.forEach((f,i)=>{
+   const phase=sec*(4+i%5)+i*3.7
+   f.scale.y=(.49+.17*Math.sin(phase)+.08*Math.cos(phase*1.73))*(1-i*.019)
+   f.center.x=.5+.14*Math.sin(phase*.8)
+  })
  })
 }
 
