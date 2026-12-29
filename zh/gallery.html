@@ -1,11 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="在交互画廊中走近水池、砂岩台阶与木亭，查看三座概念庭院的景观细节。"><meta name="theme-color" content="#10261e"><link rel="canonical" href="https://my-viggo-pod.github.io/landscape-design/zh/gallery.html">
-<link rel="alternate" hreflang="en-AU" href="https://my-viggo-pod.github.io/landscape-design/gallery.html">
-<link rel="alternate" hreflang="zh-CN" href="https://my-viggo-pod.github.io/landscape-design/zh/gallery.html">
-<link rel="alternate" hreflang="x-default" href="https://my-viggo-pod.github.io/landscape-design/gallery.html">
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="在交互画廊中走近水池、砂岩台阶与木亭，查看三座概念庭院的景观细节。"><meta name="theme-color" content="#10261e"><link rel="canonical" href="https://cycliclab.github.io/landscape-design/zh/gallery.html">
+<link rel="alternate" hreflang="en-AU" href="https://cycliclab.github.io/landscape-design/gallery.html">
+<link rel="alternate" hreflang="zh-CN" href="https://cycliclab.github.io/landscape-design/zh/gallery.html">
+<link rel="alternate" hreflang="x-default" href="https://cycliclab.github.io/landscape-design/gallery.html">
 <meta property="og:title" content="画廊 · Eucalyptus &amp; Stone"><meta property="og:description" content="在交互画廊中走近水池、砂岩台阶与木亭，查看三座概念庭院的景观细节。">
-<meta property="og:type" content="website"><meta property="og:url" content="https://my-viggo-pod.github.io/landscape-design/zh/gallery.html">
-<meta property="og:image" content="https://my-viggo-pod.github.io/landscape-design/assets/gardens/red-hill/red-hill.webp">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "画廊 · Eucalyptus & Stone", "inLanguage": "zh-CN", "url": "https://my-viggo-pod.github.io/landscape-design/zh/gallery.html", "description": "在交互画廊中走近水池、砂岩台阶与木亭，查看三座概念庭院的景观细节。", "isPartOf": {"@type": "WebSite", "name": "Eucalyptus & Stone", "url": "https://my-viggo-pod.github.io/landscape-design/"}}</script><title>画廊 · Eucalyptus &amp; Stone</title>
+<meta property="og:type" content="website"><meta property="og:url" content="https://cycliclab.github.io/landscape-design/zh/gallery.html">
+<meta property="og:image" content="https://cycliclab.github.io/landscape-design/assets/gardens/red-hill/red-hill.webp">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "画廊 · Eucalyptus & Stone", "inLanguage": "zh-CN", "url": "https://cycliclab.github.io/landscape-design/zh/gallery.html", "description": "在交互画廊中走近水池、砂岩台阶与木亭，查看三座概念庭院的景观细节。", "isPartOf": {"@type": "WebSite", "name": "Eucalyptus & Stone", "url": "https://cycliclab.github.io/landscape-design/"}}</script><title>画廊 · Eucalyptus &amp; Stone</title>
 <link rel="icon" href="../assets/icon.svg">  <link rel="stylesheet" href="../assets/base.css">
 </head>
 <body class="inner">
@@ -66,6 +66,13 @@
 @media(max-width:700px){.hero-directions{top:79px;right:10px}.hero-directions button{width:40px;height:40px}}
 
 .hero-directions[hidden]{display:none!important}.home .hero .walk-launch:disabled,.esw .walk-launch:disabled{cursor:default;background:#14281fba;color:#fff5e6}
+.rh-spatial:not([hidden]){color:#ffefd7;display:inline-flex;align-items:center;min-height:46px;padding:0 14px;font:14px Arial,sans-serif;background:#10251dd9;border:1px solid #fff8;vertical-align:middle}
+.rh-spatial:hover{background:#284734}
+.esw .rh-spatial{margin:0 0 16px 8px}
+@media(max-width:1059px),(min-aspect-ratio:21/10),(max-aspect-ratio:7/5){
+.home .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.home .hero .rh-spatial:not([hidden]){font-size:13px;padding:0 10px}
+}
 </style><main id="main" tabindex="-1"><style>
 .esw{--line:color-mix(in srgb,currentColor 23%,transparent);background:var(--paper);color:var(--pine);padding:clamp(28px,4vw,80px) 6vw clamp(46px,6vw,106px)}
 .esw [hidden]{display:none!important}.esw :is(h1,h2,p,figure){margin:0}
@@ -585,9 +592,16 @@ document.addEventListener('walkend',schedule);
  const launch=document.createElement('button');
  launch.className='walk-launch';launch.type='button';
  launch.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 7-2.4 6.6L7 17l3-7Z"/></svg>'+t('Walk the garden','进入庭院漫游');
+ const spatial=document.createElement('a');
+ spatial.className='rh-spatial';
+ spatial.target='_blank'; spatial.rel='noopener noreferrer';
+ spatial.textContent=t('Explore in 3D','3D 自由漫游')+' '+String.fromCharCode(8599);
  const original=launch.innerHTML;
  function availability(){
   launch.disabled=active!=='red-hill';
+  spatial.hidden=launch.disabled;
+  if(launch.disabled)spatial.removeAttribute('href');
+  else spatial.href='red-hill.html';
   launch.innerHTML=launch.disabled?t('Tour · Coming soon','庭院漫游 · 暂未开放'):original;
  }
  launch.onclick=()=>open(active,0,launch);
@@ -604,7 +618,7 @@ document.addEventListener('walkend',schedule);
   }
   root.append(quick);
   const img=root.querySelector('img'),pins=document.createElement('div');
-  pins.className='walk-spots';root.append(pins);root.querySelector('.primary').after(launch);
+  pins.className='walk-spots';root.append(pins);root.querySelector('.primary').after(launch,spatial);
   function place(){
    if(launch.disabled)return;
    const w=img.clientWidth,h=img.clientHeight;
@@ -636,7 +650,7 @@ document.addEventListener('walkend',schedule);
  }else{
   const slug=new URLSearchParams(location.search).get('project');
   active=Object.hasOwn(names,slug)?slug:'red-hill';
-  availability();gallery.before(launch);
+  availability();gallery.before(launch,spatial);
  }
 })();
 </script></body></html>

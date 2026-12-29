@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Red Hill · 庭院漫游</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#19251f;color:#fff8eb;font:14px/1.4 Arial,sans-serif;overflow:hidden}
+canvas,#cover,body:after{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+canvas{cursor:grab}canvas:active{cursor:grabbing}
+body:after{content:"";background:linear-gradient(#06140eb8,transparent 24%,transparent 65%,#06140edd);pointer-events:none}
+#cover{object-fit:cover;transition:opacity .5s;pointer-events:none}
+header,footer,#pad,#status{position:fixed;z-index:1}
+header{top:max(22px,env(safe-area-inset-top));left:4%;right:4%;display:flex;align-items:center;gap:8px}
+h1{margin:0 auto 0 0;font:normal clamp(30px,4vw,52px) Georgia,serif;letter-spacing:-.04em}
+small{display:block;font:11px monospace;letter-spacing:.18em;color:#efcf9d}
+button,a{display:inline-grid;place-items:center;cursor:pointer;color:inherit;font:inherit;background:#10231ebd;border:1px solid #fff5;min-width:44px;min-height:44px;border-radius:30px;padding:0 16px;text-decoration:none}
+button:hover,a:hover{background:#304a41}button:focus-visible,a:focus-visible{outline:3px solid #ffcc75}
+footer{left:4%;bottom:max(26px,env(safe-area-inset-bottom));max-width:92%}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-top:12px}
+nav button[aria-pressed=true]{background:#f4e4c8;color:#152b23}
+#pad{right:4%;bottom:max(26px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+#pad button{touch-action:none;user-select:none;font-size:20px;padding:0}
+#status{inset:45% auto auto 50%;transform:translateX(-50%);background:#10231eea;padding:20px;min-width:220px;text-align:center;border-radius:10px}
+#hint{text-shadow:0 1px 5px #000}
+@media(max-width:820px){#pad{bottom:146px}header{gap:5px}button,a{padding:0 11px;font-size:13px}small{font-size:9px}nav{gap:3px}nav button{padding:0 8px}#hint{font-size:12px}}
+@media(max-width:480px){nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0;padding:0 2px;font-size:12px}footer{width:92%}header a{display:none}#pad{bottom:124px}}
+@media(max-height:500px){#pad{bottom:14px}footer{bottom:14px;max-width:68%}header{top:10px}#hint{display:none}}
+</style>
+<canvas></canvas><img id="cover" alt="">
+<header><div style="margin-right:auto"><small>EUCALYPTUS &amp; STONE</small><h1>Red Hill</h1></div>
+<button id="light"></button><button id="reset">↺</button><a id="home" target="_blank" rel="noopener noreferrer" href="index.html?project=red-hill">↗</a></header>
+<div id="status" role="status">Red Hill …</div>
+<footer><div id="hint"></div><nav></nav></footer>
+<div id="pad"></div>
+<script>const files={base:"../assets/gardens/red-hill/"}</script><script src="../assets/red-hill-3d.js"></script></html>
