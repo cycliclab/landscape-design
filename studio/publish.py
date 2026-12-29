@@ -16,13 +16,15 @@ descriptions={
 
 def deploy():
     root=Path(__file__).resolve().parent
-    base=os.environ.get('SITE_URL','https://my-viggo-pod.github.io/landscape-design/').rstrip('/')+'/'
+    base=os.environ.get('SITE_URL','https://cycliclab.github.io/landscape-design/').rstrip('/')+'/'
     url=urlsplit(base)
     if url.scheme!='https' or not url.hostname or url.query or url.fragment or url.username or escape(base)!=base:
         raise ValueError('SITE_URL must be an HTTPS site root with no query or fragment')
     out=root/'deploy'
     if out.exists(): shutil.rmtree(out)
     shutil.copytree(root/'release',out)
+    for entry in out.rglob('red-hill.html.http'):
+        entry.replace(entry.with_suffix(''))
     # HTTP can load same-origin photos directly. Keep the offline fallback in release.
     for script in (out/'assets').rglob('*.texture.js'): script.unlink()
     for pack in (out/'assets/walk').glob('*.js'): pack.unlink()

@@ -9,7 +9,7 @@
 
 ## 发布路径
 
-本次构建采用 https://my-viggo-pod.github.io/landscape-design/ 作为预期站点根地址。未执行线上发布、域名绑定或索引提交。线上使用不同路径时，在 studio 目录设置 SITE_URL 为实际 HTTPS 根地址（包含子目录），重新生成部署目录。生产站点需将 deploy 目录中的内容作为发布根，不要把整个源码仓库用作发布根。
+本次构建采用 https://cycliclab.github.io/landscape-design/ 作为预期站点根地址。未执行线上发布、域名绑定或索引提交。线上使用不同路径时，在 studio 目录设置 SITE_URL 为实际 HTTPS 根地址（包含子目录），重新生成部署目录。生产站点需将 deploy 目录中的内容作为发布根，不要把整个源码仓库用作发布根。
 
 ## 复现
 

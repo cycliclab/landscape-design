@@ -50,3 +50,10 @@
 @media(max-width:700px){.hero-directions{top:79px;right:10px}.hero-directions button{width:40px;height:40px}}
 
 .hero-directions[hidden]{display:none!important}.home .hero .walk-launch:disabled,.esw .walk-launch:disabled{cursor:default;background:#14281fba;color:#fff5e6}
+.rh-spatial:not([hidden]){color:#ffefd7;display:inline-flex;align-items:center;min-height:46px;padding:0 14px;font:14px Arial,sans-serif;background:#10251dd9;border:1px solid #fff8;vertical-align:middle}
+.rh-spatial:hover{background:#284734}
+.esw .rh-spatial{margin:0 0 16px 8px}
+@media(max-width:1059px),(min-aspect-ratio:21/10),(max-aspect-ratio:7/5){
+.home .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.home .hero .rh-spatial:not([hidden]){font-size:13px;padding:0 10px}
+}

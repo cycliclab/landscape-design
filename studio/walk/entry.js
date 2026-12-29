@@ -38,9 +38,16 @@
  const launch=document.createElement('button');
  launch.className='walk-launch';launch.type='button';
  launch.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 7-2.4 6.6L7 17l3-7Z"/></svg>'+t('Walk the garden','进入庭院漫游');
+ const spatial=document.createElement('a');
+ spatial.className='rh-spatial';
+ spatial.target='_blank'; spatial.rel='noopener noreferrer';
+ spatial.textContent=t('Explore in 3D','3D 自由漫游')+' '+String.fromCharCode(8599);
  const original=launch.innerHTML;
  function availability(){
   launch.disabled=active!=='red-hill';
+  spatial.hidden=launch.disabled;
+  if(launch.disabled)spatial.removeAttribute('href');
+  else spatial.href='red-hill.html';
   launch.innerHTML=launch.disabled?t('Tour · Coming soon','庭院漫游 · 暂未开放'):original;
  }
  launch.onclick=()=>open(active,0,launch);
@@ -57,7 +64,7 @@
   }
   root.append(quick);
   const img=root.querySelector('img'),pins=document.createElement('div');
-  pins.className='walk-spots';root.append(pins);root.querySelector('.primary').after(launch);
+  pins.className='walk-spots';root.append(pins);root.querySelector('.primary').after(launch,spatial);
   function place(){
    if(launch.disabled)return;
    const w=img.clientWidth,h=img.clientHeight;
@@ -89,6 +96,6 @@
  }else{
   const slug=new URLSearchParams(location.search).get('project');
   active=Object.hasOwn(names,slug)?slug:'red-hill';
-  availability();gallery.before(launch);
+  availability();gallery.before(launch,spatial);
  }
 })();

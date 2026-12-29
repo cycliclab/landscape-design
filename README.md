@@ -1,6 +1,6 @@
 # Eucalyptus & Stone
 
-**GitHub Pages** · [English](https://my-viggo-pod.github.io/landscape-design/) · [中文版](https://my-viggo-pod.github.io/landscape-design/zh/index.html)
+**GitHub Pages** · [English](https://cycliclab.github.io/landscape-design/) · [中文版](https://cycliclab.github.io/landscape-design/zh/index.html)
 
 澳洲住宅景观概念站。当前双语预览见 studio/README.md。原始品牌样张保留在 review/brand。根目录旧版与 r3f-app 保留供迁移，不能作为已验收版本上线。
 
