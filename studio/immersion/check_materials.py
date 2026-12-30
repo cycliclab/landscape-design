@@ -31,3 +31,10 @@ for mesh in model['meshes']:
         surfaces.add(key)
 assert len(surfaces)==9 and textured>=1091
 print('PASS',len(surfaces),'PBR families,',textured,'UV primitives')
+if '--delivery' in sys.argv:
+    extras=[node.get('extras',{}) for node in model['nodes']]
+    panels=[e['red_hill_id'] for e in extras if e.get('red_hill_id','').startswith('panel-')]
+    assert len(panels)==1071 and set(panels)=={f'panel-{i}' for i in range(1,1072)}
+    assert {e['red_hill_layer'] for e in extras if 'red_hill_id' in e}==set(range(1,10))
+    assert not any(e.get('red_hill_id') in {'drain','filter','feed','return'} for e in extras)
+    print('PASS: all 1071 panel IDs, nine layer keys, presentation export')

@@ -83,6 +83,10 @@ def panel_mesh(mesh,p):
     layer=mesh.uv_layers.new(name='Surface')
     layer.data.foreach_set('uv',[a for j in quads for a in uv[2*j:2*j+2]])
 
+def identify(obj,key,layer):
+    obj['red_hill_id']=key
+    obj['red_hill_layer']=layer+1
+
 def block(i,p,alpha=1):
     name=f"{p['group']}.{i:04d}"
     w,d,h=p['w']/2,p['d']/2,p['h']/2
@@ -95,6 +99,7 @@ def block(i,p,alpha=1):
         [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)])
     mesh.update()
     o=bpy.data.objects.new(name,mesh)
+    if 'id' in p:identify(o,p['id'],p['layer'])
     o.location=(p['x'],-p['z'],p['y'])
     group(p['group']).objects.link(o)
     o.data.materials.append(finish(p,alpha))
@@ -102,8 +107,8 @@ def block(i,p,alpha=1):
         bevel=o.modifiers.new('Edge radius','BEVEL')
         bevel.width=min(.007,min(w,d,h)*.16);bevel.segments=2
 for i,p in enumerate(data['parts']):block(i,p)
-block(1,dict(group='Water',x=-.25,y=-.052,z=3,w=4.5,h=.008,d=10,color='419ca6'),.48)
-block(1,dict(group='Glass',x=4.925,y=1.64,z=-2,w=.012,h=2.72,d=3.96,color='87a9b1'),.22)
+block(1,dict(id='water',layer=3,group='Water',x=-.25,y=-.052,z=3,w=4.5,h=.008,d=10,color='419ca6'),.48)
+block(1,dict(id='glass',layer=4,group='Glass',x=4.925,y=1.64,z=-2,w=.012,h=2.72,d=3.96,color='87a9b1'),.22)
 # Convert Y-up instance transforms to Blender Z-up, retaining linked instances.
 basis=Matrix.Rotation(math.pi/2,4,'X')
 for asset in data['placements']:
@@ -124,6 +129,8 @@ for asset in data['placements']:
         m=Matrix([mat[i:i+4] for i in range(0,16,4)]).transposed()
         instance=bpy.data.objects.new(f"{asset['name']}.{j:03d}",geo)
         group('Garden assets').objects.link(instance)
+        kind=asset['name']
+        identify(instance,f'{kind}-{j}',7 if kind=='Bollard' else 8 if kind in ('Planter','Lounge') else 6)
         instance.matrix_world=basis@m@basis.inverted()
 for item in data.get('vegetation',[]):
     name=item['name']
@@ -152,7 +159,29 @@ for item in data.get('vegetation',[]):
         obj=bpy.data.objects.new(f"{name}.{j:03d}",geo)
         group('Trees' if name.startswith(('Eucalyptus','Bark')) else 'Understorey').objects.link(obj)
         m=Matrix([values[i:i+4] for i in range(0,16,4)]).transposed()
+        identify(obj,'Tree-0' if name.startswith('Bark') else f'{name}-{j}',6)
         obj.matrix_world=basis@m@basis.inverted()
+# Keep indicative services out of standard views and the presentation GLB.
+if data.get('services'):
+    services=group('Concept only - foundations and services')
+    for row in data['services']:
+        dims=[row['w'],row['h'],row['d']]
+        axis=row.get('axis')
+        if axis is None:
+            bpy.ops.mesh.primitive_cube_add(size=1)
+            obj=bpy.context.object
+            obj.scale=(dims[0],dims[2],dims[1])
+        else:
+            bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=min(dims)/2,depth=dims[axis])
+            obj=bpy.context.object
+            obj.rotation_euler=(math.pi/2 if axis==2 else 0,math.pi/2 if axis==0 else 0,0)
+        obj.name=row['id']
+        obj.location=(row['x'],-row['z'],row['y'])
+        obj.data.materials.append(material(row['color'][1:]))
+        identify(obj,row['id'],row['layer'])
+        for col in list(obj.users_collection):col.objects.unlink(obj)
+        services.objects.link(obj)
+    services.hide_render=services.hide_viewport=True
 bpy.ops.object.camera_add(location=(-15,-33,37))
 cam=bpy.context.object
 cam.rotation_euler=(Vector((1,0,0))-cam.location).to_track_quat('-Z','Y').to_euler()

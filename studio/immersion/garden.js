@@ -1,3 +1,4 @@
+import {quality} from './quality.js'
 import {engineering} from './engineering.js'
 import {variants} from './variants.js'
 import {designer} from './designer.js'
@@ -20,7 +21,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 const $=q=>document.querySelector(q), cn=document.documentElement.lang==='zh-CN'
 const t=(en,zh)=>cn?zh:en, canvas=$('canvas'), status=$('#status')
 const photo=files.photo||files.base+'red-hill.webp'
-$('#cover').src=photo
+
 $('#home').title=t('Garden homepage','返回首页')
 $('#reset').title=t('Reset view','重置视角')
 $('#hint').textContent=t('Tap a clear path to walk · Drag to look · WASD','点击空地行走 · 拖动查看四周 · WASD 移动')
@@ -62,6 +63,7 @@ function fallback(error){
  status.append(document.createElement('br'),retry)
 }
 async function start(){
+ $('#cover').src=photo
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
  canvas.addEventListener('webglcontextlost',()=>fallback('WebGL context lost'))
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.045,650)
@@ -128,7 +130,7 @@ async function start(){
  for(let i=0;i<28;i++)box(3.035,.011,-7.75+.5*i,.09,.008,.009,bronze)
 
  const {left,right,back,front}=poolSpec
- const pool=new Reflector(new T.PlaneGeometry(right-left,front-back),{textureWidth:768,textureHeight:512,clipBias:.001})
+ const pool=new Reflector(new T.PlaneGeometry(right-left,front-back),{textureWidth:768,textureHeight:512,clipBias:.001,multisample:0})
  pool.rotation.x=-Math.PI/2;add(pool,(left+right)/2,-.052,(front+back)/2)
  // One shared reflection pass across the two closed glazing bays. Skip nested
  // reflection passes and keep both maps cached while the viewer is still.
@@ -338,8 +340,7 @@ async function start(){
  renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  sun.position.set(-9,13,7);sun.castShadow=true
- const res=innerWidth<650?1024:2048
- sun.shadow.mapSize.set(res,res);sun.shadow.normalBias=.021;sun.shadow.bias=-.00016
+ sun.shadow.normalBias=.021;sun.shadow.bias=-.00016
  Object.assign(sun.shadow.camera,{left:-17,right:17,bottom:-17,top:17,near:.5,far:40})
  sun.shadow.camera.updateProjectionMatrix()
  renderer.setClearColor(0x000000,0)
@@ -381,12 +382,13 @@ async function start(){
  }
  setRoof(true)
  roof.onclick=()=>setRoof(!roofParts[0].visible)
+ const display=quality(renderer,sun,pool,glass,$('#quality'))
  const catalog=variants(scene,mat,maps,roofParts)
  catalog.schedule=schedule
- controls(renderer,scene,cam,environment,catalog,(sec,changed,board)=>{
-  catalog.update()
+ controls(renderer,scene,cam,environment,catalog,display,(sec,changed,board,orbitCamera)=>{
   if(changed)revision++
-  plants.update(sec,cam,environment.update(board))
+  plants.update(sec,orbitCamera,environment.update(board))
+  catalog.update()
   water.uniforms.time.value=sec
   fire.intensity=5.5+.7*Math.sin(7*sec)
   flames.forEach((f,i)=>{
@@ -403,7 +405,7 @@ function addCursor(scene){
  return ring
 }
 
-function controls(renderer,scene,cam,environment,catalog,animate){
+function controls(renderer,scene,cam,environment,catalog,display,animate){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const rig=survey(cam,canvas,reduced)
  const {orbit,fit,zoom:scale}=rig
@@ -465,8 +467,7 @@ function controls(renderer,scene,cam,environment,catalog,animate){
   previous=""
   cam.aspect=innerWidth/innerHeight;cam.fov=board?31:(cam.aspect<.9?79:63)+zoom
   cam.updateProjectionMatrix();rig.resize();if(board)fit(angle,true)
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.4,Math.sqrt(1900000/(innerWidth*innerHeight))))
-  renderer.setSize(innerWidth,innerHeight,false)
+  display.apply()
  }
  addEventListener('resize',resize)
  views.forEach(([label],i)=>{
@@ -486,10 +487,9 @@ function controls(renderer,scene,cam,environment,catalog,animate){
  }
  const keyOf=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
  addEventListener('keydown',e=>{
-  if(e.target.closest?.('#climate,#designer,#engineering'))return
+  if(e.target.closest?.('#climate,#designer,#engineering')||e.metaKey||e.ctrlKey||e.altKey)return
   if(board&&/^[1-7]$/.test(e.key)){current=Number(e.key)-1;switchMode();return}
   if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
-  if(e.metaKey||e.ctrlKey||e.altKey)return
   if(['w','a','s','d'].includes(keyOf(e))){keys.add(keyOf(e));e.preventDefault()}
   if(/^[1-7]$/.test(e.key))jump(Number(e.key)-1)
  })
@@ -533,7 +533,11 @@ function controls(renderer,scene,cam,environment,catalog,animate){
  jump(Math.max(0,requested))
  mode.textContent=t('Overview','整体沙盘')
  if(files.showroom&&requested<0)switchMode()
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){previous='';last=performance.now()}
+ })
  function draw(now){
+  if(document.hidden){requestAnimationFrame(draw);return}
   const dt=Math.min(.08,(now-last)/1000);last=now
   for(const key of keys)move(key,dt*2/Math.sqrt(keys.size))
   if(path.length){
@@ -555,11 +559,12 @@ function controls(renderer,scene,cam,environment,catalog,animate){
   const active=orbit.object
   const frame=[inspection.version,active.zoom,environment.serial,$('#roof').textContent,board,...active.quaternion.toArray(),...active.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
   const changed=frame!==previous
-  if(!changed && (reduced || now-rendered<40)){
+  const still=reduced||!!inspection.enginePick||$('#motion').value==='pause'
+  if(!changed && (still || now-rendered<display.idle)){
    requestAnimationFrame(draw);return
   }
   previous=frame;rendered=now
-  animate(reduced?0:now/1000,changed,board)
+  animate(still?0:now/1000,changed,board,active)
   if(board&&changed)inspection.update()
   renderer.render(scene,active)
   requestAnimationFrame(draw)
@@ -569,5 +574,5 @@ function controls(renderer,scene,cam,environment,catalog,animate){
 const id=new URLSearchParams(location.search).get('project')
 if(id&&id!=='red-hill'){
  status.textContent=t('Coming soon','暂未开放')
- $('#climateOpen').remove();$('#climate').remove();$('#roof').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
+ $('#climateOpen').remove();$('#climate').remove();$('#roof').remove();$('#cover').remove();$('#engineOpen').remove();$('#designOpen').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
 }else start().catch(fallback)

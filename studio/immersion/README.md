@@ -83,3 +83,20 @@ The engineering renderer uses simplified coloured solids for the numbered panels
 Full CSV always includes all scheduled rows regardless of filters or camera. Coordinates are unexpanded centres in metres with Y up. Top area sums the individual paving and flooring faces, including any overlap in plan. Water area comes from the pool opening. Pipe lengths follow centre lines. Glass and water are proxies. Supplemental footings, equipment and service routes are schematic. These are concept quantities only, unsuitable for construction, procurement or cost estimates.
 
 Run `python immersion/test_engineering.py` after building to check sections, selection, quantities, V24 imports, mobile controls and exit to walk mode.
+
+## V26 delivery
+
+In Environment choose Auto, Eco, Standard, High or Ultra. Auto selects Eco below 650 CSS pixels, with data saving, or when the browser reports 4 GB of memory or less. Otherwise it uses Standard capped at native density. Manual settings can supersample. Ultra is never selected automatically. The same scene and PBR maps are used at every level. Pixel limits apply to the drawing buffer.
+
+| Level | Pixel limit | Max pixel ratio | Shadow side | Pool reflection | Idle interval |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Eco | 720,000 | 1 | 1024 | 384 × 256 | 125 ms |
+| Standard | 1,900,000 | 1.4 | 2048 | 768 × 512 | 80 ms |
+| High | 3,200,000 | 1.75 | 2048 | 1152 × 768 | 50 ms |
+| Ultra | 6,000,000 | 2 | 4096 | 1536 × 1024 | 40 ms |
+
+Camera changes bypass the idle interval. Hidden documents skip drawing. Still, reduced motion and engineering mode omit ambient redraws when nothing changes. Browser performance depends on device and scene. The HTTP viewer script carries a content revision to refresh cached deployments. The standalone document includes its own assets.
+
+Build the model with the capture, architecture, lighting and export commands above. Blender custom properties and exported GLB node extras contain red_hill_id and one-based red_hill_layer. Match panel-1 through panel-1071 to the default engineering schedule. Multiple bark meshes belong to Tree-0. In Blender enable the monitor icon on “Concept only - foundations and services” to inspect the 33 schematic additions. They are excluded from the presentation GLB. The static files capture the default layout. Web-only controls, ambient effects and user edits stay in the viewer. For a customised layout keep the design JSON alongside the HTML.
+
+After building run `node immersion/quality.test.mjs` and `CAPTURES=/tmp/red-hill python immersion/test_delivery.py` to exercise all levels and save the 18 views. The screenshot test uses reduced motion. It does not benchmark a physical GPU.

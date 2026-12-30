@@ -11,6 +11,8 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
   <input type="range" id="hour" min="0" max="1440" step="1">
   <div id="hours">${[[420,'Morning','清晨'],[720,'Noon','正午'],[1080,'Dusk','黄昏'],[1290,'Night','夜晚']].map(([value,en,cn])=>'<button data-minute="'+value+'">'+t(en,cn)+'</button>').join('')}</div>
   ${[
+   ['quality','Quality','画质',[['auto','Auto','自动'],['eco','Eco','节能'],['standard','Standard','标准'],['high','High','高清'],['ultra','Ultra','极致']]],
+   ['motion','Water & wind','水面与风',[['live','Animate','动态'],['pause','Still','静止']]],
    ['weather','Weather','天气',[['clear','Clear','晴天'],['cloud','Overcast','阴天'],['mist','Mist','薄雾'],['rain','After rain','雨后']]],
    ['season','Season','季节',[['spring','Spring','春季'],['summer','Summer','夏季'],['autumn','Autumn','秋季'],['winter','Winter','冬季']]],
    ['backdrop','Background','背景',[['auto','Auto','自动'],['light','Light','浅色'],['dark','Dark','深色'],['clear','Transparent','透明']]]
@@ -102,7 +104,12 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
  $('#dismiss').onclick=()=>{close();open.focus()}
  addEventListener('keydown',e=>{if(e.key==='Escape')close()})
  renderer.domElement.addEventListener('pointerdown',close)
- panel.oninput=apply
+ const motion=$('#motion')
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){motion.value='pause';motion.disabled=true}
+ panel.oninput=e=>{
+  if(e.target.id==='quality'||e.target===motion)serial++
+  else apply()
+ }
  panel.querySelectorAll('[data-minute]').forEach(b=>b.onclick=()=>{hour.value=b.dataset.minute;apply()})
  $('#light').onclick=()=>{hour.value=state.day<.4?720:1080;apply()}
  let view=()=>cam,outline
