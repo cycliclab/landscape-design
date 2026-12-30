@@ -94,10 +94,44 @@ body.transparent{background:transparent}
 .board header small{color:#825f35}
 .board.dusk header>div,.board.transparent header>div{background:#142d26df;color:#fff8eb}
 .board.dusk header small,.board.transparent header small{color:#efcf9d}
+#designOpen,#designer{display:none}
+.board #designOpen{display:block;position:fixed;right:calc(4% + 112px);top:96px;min-height:36px;z-index:2;background:#203e33}
+[lang=zh-CN] #designOpen{right:calc(4% + 72px)}
+.board #designOpen[aria-expanded=true],#designer button[aria-pressed=true]{background:#f6d6a2;color:#22382e}
+.board #designer:not([hidden]){display:block;position:fixed;top:142px;right:4%;width:min(300px,92vw);z-index:4;color:#fff7e7;background:#172f28f7;border:1px solid #fff2;border-radius:20px;box-shadow:0 14px 45px #11282035;padding:12px 16px;max-height:calc(100dvh - 165px);overflow:auto;overscroll-behavior:contain}
+#designer .row{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:5px 0}
+#designer [hidden],#designer .row[hidden]{display:none}
+#designer section{padding:7px 0;border-top:1px solid #fff2}
+#designer button,#designer select{font-size:13px;min-height:34px;padding:0 8px;min-width:0;flex:1}
+#designer button:disabled{opacity:.43;cursor:default}
+#designer select{border:1px solid #ffffff38;border-radius:9px;background:#324d43;color:white;flex:1.6}
+#designer #endDesign{flex:0 0 34px;font-size:20px}
+#designer input[type=color]{height:34px;width:38px;border:0;padding:1px;background:transparent;cursor:pointer}
+#designer #palette24 button{height:25px;min-height:25px}
+#designer p,#designer output{font-size:13px;color:#ffda9e;margin:9px 0}
+#designer #notice24:empty{display:none}
+.planting canvas{cursor:crosshair}
+.board:has(#designer:not([hidden])) #inspection{display:none}
+@media(max-width:820px){.board #designOpen{top:66px}.board #designer:not([hidden]){top:108px;max-height:calc(100dvh - 125px)}}
+@media(max-width:650px){
+ .board #designer:not([hidden]){bottom:10px;top:auto;max-height:40dvh;left:4%;width:92%;padding:6px 12px}
+ .board:has(#designer:not([hidden])) footer{display:none}
+ .board.planting #designer:not([hidden]){max-height:24dvh}
+ .planting #designer section:not(:has(#add24)),.planting #designer p,.planting #designer>.row{display:none}
+}
+@media(max-height:480px){.board #designer:not([hidden]){top:8px;max-height:calc(100dvh - 16px)}}
+@media(min-width:601px) and (max-width:820px){
+ .board #roof,.board #designOpen,.board #climateOpen{top:86px}
+ .board #instruments{top:130px}
+ .board #designer:not([hidden]),.board #climate{top:129px;max-height:calc(100dvh - 146px)}
+}
+@media(min-width:821px) and (max-width:960px){header{gap:5px}header button,header a{padding:0 11px}}
+@media(max-height:480px){.board #designer:not([hidden]){top:8px;max-height:calc(100dvh - 16px)}}
 </style>
 <canvas></canvas><img id="cover" alt="">
 <header><div style="margin-right:auto"><small>EUCALYPTUS &amp; STONE</small><h1>Red Hill</h1></div>
 <button id="roof"></button><button id="mode"></button><button id="light"></button><button id="reset">↺</button><a id="home" target="_blank" rel="noopener noreferrer" href="index.html?project=red-hill">↗</a></header>
+<button id="designOpen" aria-expanded="false" aria-controls="designer"></button><aside id="designer" hidden></aside>
 <button id="climateOpen" aria-controls="climate" aria-expanded="false"></button><aside id="climate" hidden></aside>
 <div id="instruments"><button id="projection"></button><div id="cube"></div></div>
 <div id="inspection" hidden><span id="picked"></span><button id="focus"></button><button id="hide"></button><button id="restore"></button></div>
