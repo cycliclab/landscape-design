@@ -33,12 +33,12 @@ with sync_playwright() as pw:
         return page.screenshot(clip=dict(x=0, y=130, width=390, height=380))
 
     views = set()
-    for i in range(5):
+    for i in range(7):
         button = page.locator('nav button').nth(i)
         button.click()
         assert button.get_attribute('aria-pressed') == 'true'
         views.add(frame())
-    assert len(views) == 5
+    assert len(views) == 7
     page.locator('#light').click()
     assert '黄昏' in page.locator('#light').inner_text()
     before = frame()

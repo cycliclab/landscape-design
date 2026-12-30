@@ -6,9 +6,13 @@ export function site(scene,box,mat,surface){
  const metal=mat(0x514337),sand=mat(0xb3a18a,{map:surface}),grass=mat(0x738054,{map:surface})
  box(1,-1.50,0,20.12,.15,24.12,metal)
  box(1,-1.39,0,20,.07,24,mat(0xc0a17a))
- box(1,-1.02,0,20,.67,24,mat(0x87634b,{map:surface}))
- box(1,-.49,0,20,.39,24,mat(0x5a4030,{map:surface}))
- box(1,-.224,0,20,.148,24,grass)
+ // Soil stops at the outside of the concrete pool shell.
+ for(const [y,h,m] of [[-1.02,.67,mat(0x87634b,{map:surface})],[-.49,.39,mat(0x5a4030,{map:surface})],[-.224,.148,grass]]){
+  box(-5.83,y,0,6.34,h,24,m)
+  box(6.58,y,0,8.84,h,24,m)
+  box(-.25,y,-7.08,4.82,h,9.84,m)
+  box(-.25,y,10.08,4.82,h,3.84,m)
+ }
  // Paths to the front boundary and low, interrupted retaining walls.
  for(let i=0;i<4;i++)box(2.2,-.082,9.39+i*.74,1.97,.145,.706,sand)
  for(let i=0;i<15;i++)box(-8.61,.145,-10.4+i*1.26,.36,.61,1.24,sand)

@@ -1,0 +1,82 @@
+"""blender -b -t 2 -P immersion/architecture_blender.py -- layout.json output.blend"""
+import bpy, sys, json, math
+from pathlib import Path
+from mathutils import Matrix,Vector
+source,dest=sys.argv[sys.argv.index('--')+1:]
+data=json.loads(Path(source).read_text())
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene=bpy.context.scene
+scene.unit_settings.system='METRIC'
+groups={}
+def group(name):
+    if name not in groups:
+        col=bpy.data.collections.new(name)
+        scene.collection.children.link(col)
+        groups[name]=col
+    return groups[name]
+def material(c,alpha=1):
+    if c in bpy.data.materials:return bpy.data.materials[c]
+    m=bpy.data.materials.new(c)
+    rgb=[(int(c[k:k+2],16)/255)**2.2 for k in (0,2,4)]
+    m.diffuse_color=(*rgb,alpha)
+    m.use_nodes=True
+    bs=m.node_tree.nodes.get('Principled BSDF')
+    bs.inputs['Base Color'].default_value=(*rgb,1)
+    bs.inputs['Alpha'].default_value=alpha
+    return m
+def block(i,p,alpha=1):
+    name=f"{p['group']}.{i:04d}"
+    w,d,h=p['w']/2,p['d']/2,p['h']/2
+    assert min(w,d,h)>0
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata([(x,y,z) for z in (-h,h) for y in (-d,d) for x in (-w,w)],[],
+        [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)])
+    mesh.update()
+    o=bpy.data.objects.new(name,mesh)
+    o.location=(p['x'],-p['z'],p['y'])
+    group(p['group']).objects.link(o)
+    o.data.materials.append(material(p['color'],alpha))
+    if min(w,d,h)>.009:
+        bevel=o.modifiers.new('Edge radius','BEVEL')
+        bevel.width=min(.007,min(w,d,h)*.16);bevel.segments=2
+for i,p in enumerate(data['parts']):block(i,p)
+block(1,dict(group='Water',x=-.25,y=-.052,z=3,w=4.5,h=.008,d=10,color='419ca6'),.48)
+block(1,dict(group='Glass',x=4.925,y=1.64,z=-2,w=.012,h=2.72,d=3.96,color='87a9b1'),.22)
+# Convert Y-up instance transforms to Blender Z-up, retaining linked instances.
+basis=Matrix.Rotation(math.pi/2,4,'X')
+for asset in data['placements']:
+    src=Path(__file__).resolve().parents[1]/'assets/gardens/red-hill/models'/(asset['name']+'.glb')
+    before=set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(src))
+    added=set(bpy.data.objects)-before
+    obj=next(o for o in added if o.type=='MESH')
+    geo=obj.data.copy()
+    geo.transform(obj.matrix_world)
+    lo=[min(v.co[k] for v in geo.vertices) for k in range(3)]
+    hi=[max(v.co[k] for v in geo.vertices) for k in range(3)]
+    geo.transform(Matrix.Translation((-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2])))
+    scale=asset['height']/(hi[2]-lo[2])
+    geo.transform(Matrix.Scale(scale,4))
+    for o in added:bpy.data.objects.remove(o,do_unlink=True)
+    for j,mat in enumerate(asset['matrices']):
+        m=Matrix([mat[i:i+4] for i in range(0,16,4)]).transposed()
+        instance=bpy.data.objects.new(f"{asset['name']}.{j:03d}",geo)
+        group('Garden assets').objects.link(instance)
+        instance.matrix_world=basis@m@basis.inverted()
+bpy.ops.object.camera_add(location=(-15,-33,37))
+cam=bpy.context.object
+cam.rotation_euler=(Vector((1,0,0))-cam.location).to_track_quat('-Z','Y').to_euler()
+cam.data.type='ORTHO';cam.data.ortho_scale=45;scene.camera=cam
+bpy.ops.object.light_add(type='SUN',location=(0,0,15))
+sun=bpy.context.object;sun.rotation_euler=(.39,-.5,.22);sun.data.energy=3
+scene.world=bpy.data.worlds.new('Studio')
+scene.world.color=(.33,.35,.38)
+bpy.ops.object.select_all(action='DESELECT')
+for screen in bpy.data.screens:
+    for a in screen.areas:
+        if a.type=='VIEW_3D':
+            a.spaces.active.region_3d.view_distance=36
+            a.spaces.active.shading.color_type='MATERIAL'
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(Path(dest).resolve()),compress=True)
+print('SAVED',len(scene.objects),{n:len(c.objects) for n,c in groups.items()})

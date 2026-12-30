@@ -1,3 +1,5 @@
+import {rooms} from './architecture.js'
+import {basin,poolSpec} from './pool.js'
 import {site,survey} from './maquette.js'
 import {woodland,oakGrain,lantern} from './woodland.js'
 import {allowed,route,planterZ} from './path.js'
@@ -76,28 +78,40 @@ async function start(){
  const concrete=mat(0x998678), bronze=mat(0x36271f),charcoal=mat(0x20221f),wood=mat(0x805439)
  const warm=solid(0xffc676),lamp=solid(0xffe6a8),floor=mat(0x74665a)
  lamp.map=lantern()
- const batches=new Map()
- function box(x,y,z,w,h,d,m){
+ const batches=new Map(),roofMaterials=new Map(),roofParts=[]
+ const finishes={dark:charcoal,oak:wood,wood,metal:bronze,warm,stone:concrete,
+  steel:mat(0x9b9f9b),sage:mat(0x596543),linen:mat(0xd4c2a4,{map:surface}),
+  slate:mat(0x364349),tile:mat(0x568b91,{map:surface})}
+ function buildPart(x,y,z,w,h,d,finish,group){
+  box(x,y,z,w,h,d,finishes[finish],group)
+ }
+ function box(x,y,z,w,h,d,m,group=''){
+  if(!group&&y>=3.04)group='Roof'
+  if(group==='Roof'){
+   if(!roofMaterials.has(m))roofMaterials.set(m,m.clone())
+   m=roofMaterials.get(m)
+  }
   if(!batches.has(m))batches.set(m,[])
   batches.get(m).push(new T.BoxGeometry(w,h,d).translate(x,y,z))
  }
- // Ground plane is y=0. Pool bounds are [-2,2] x [-2,7].
+ // Ground plane is y=0.
  site(scene,box,mat,surface)
  wood.map=timber;concrete.map=surface;floor.map=surface
  const stones=[0xc3ad95,0xbfa990,0xb69f87,0xb7a28e].map(c=>mat(c,{map:surface}))
  for(let i=-5;i<5;i++)for(let j=-8;j<9;j++){
-  if(i>=-2&&i<2&&j>=-2&&j<7)continue
-  box(i+.5,-.077,j+.5,.991,.154,.991,stones[Math.floor(random()*4)])
+  if(j>=-2&&j<8&&i>=-2&&i<2)continue
+  const cut=i===-3&&j>=-2&&j<8
+  box(i+(cut?.25:.5),-.077,j+.5,cut?.49:.991,.154,.991,stones[Math.floor(random()*4)])
  }
- // Individual coping blocks, recessed drain and a narrow brass grate.
- for(const z of [-2,7])for(let i=0;i<6;i++)box(-1.85+i*.74,.014,z,.736,.055,.22,concrete)
- for(const x of [-2,2])for(let i=0;i<11;i++)box(x,.014,-1.5+i*.8,.22,.055,.796,concrete)
+ basin(buildPart)
+ rooms(buildPart)
  box(3.035,.002,-1,.093,.006,13.98,charcoal)
  for(let i=0;i<4;i++)box(3.002+.022*i,.007,-1,.009,.008,13.98,bronze)
  for(let i=0;i<28;i++)box(3.035,.011,-7.75+.5*i,.09,.008,.009,bronze)
 
- const pool=new Reflector(new T.PlaneGeometry(4,9),{textureWidth:768,textureHeight:512,clipBias:.001})
- pool.rotation.x=-Math.PI/2;add(pool,0,-.052,2.5)
+ const {left,right,back,front}=poolSpec
+ const pool=new Reflector(new T.PlaneGeometry(right-left,front-back),{textureWidth:768,textureHeight:512,clipBias:.001})
+ pool.rotation.x=-Math.PI/2;add(pool,(left+right)/2,-.052,(front+back)/2)
  // One shared reflection pass across the two closed glazing bays. Skip nested
  // reflection passes and keep both maps cached while the viewer is still.
  const glass=new Reflector(new T.PlaneGeometry(3.96,2.72),{
@@ -128,6 +142,7 @@ async function start(){
  }
  poolSurface(pool.material)
  const water=pool.material
+ water.transparent=true;water.depthWrite=false
  // Timber pavilion, a screened dining room and stepped landing.
  box(6.7,.06,-1,6.15,.34,14,floor)
  box(6.6,3.29,-1,7.5,.26,14.7,charcoal)
@@ -160,7 +175,13 @@ async function start(){
  }
  // Side walls and low storage flank the dining room.
  const plaster=mat(0xe0d2bc,{map:surface})
- for(const z of [-5.95,4.94]){
+ // Storage opening spans x=5.29 to 6.32.
+ box(7.68,1.63,-5.95,2.72,2.86,.14,plaster)
+ box(5.135,1.63,-5.95,.31,2.86,.14,plaster)
+ box(5.805,2.81,-5.95,1.03,.5,.14,plaster)
+ box(4.98,1.63,-7,.14,2.86,2,wood)
+ box(4.98,1.63,5.46,.14,2.86,1.06,wood)
+ for(const z of [4.94]){
   box(7,1.63,z,4.04,2.86,.14,plaster)
   box(7,.31,z-Math.sign(z)*.083,4,.14,.045,bronze)
   for(let i=0;i<9;i++)box(5.22+i*.135,1.6,z-Math.sign(z)*.105,.07,2.82,.08,wood)
@@ -177,7 +198,7 @@ async function start(){
  box(7,.245,-1,3.47,.012,4.98,cloth)
  for(const x of [5.36,8.64])box(x,.253,-1,.024,.005,4.84,bronze)
  for(const z of [-3.4,1.4])box(7,.253,z,3.3,.005,.024,bronze)
- for(const [x,z] of [[7.97,3.96],[7.95,-5.05]]){
+ for(const [x,z] of [[7.97,3.96]]){
   place(1,x,.24,z,.81)
   place(2,x,.86,z,1.16,z)
  }
@@ -280,6 +301,7 @@ async function start(){
  for(const [material,list] of batches){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
   const part=add(new T.Mesh(geo,material))
+  if([...roofMaterials.values()].includes(material))roofParts.push(part)
   part.receiveShadow=true
   part.castShadow=material!==floor
  }
@@ -295,6 +317,7 @@ async function start(){
  renderer.setClearColor(0x000000,0)
  scene.fog=new T.FogExp2(0x718081,.032)
  const light=(x,y,z,p,d)=>add(new T.PointLight(0xffa350,p,d,1.65),x,y,z)
+ const pantry=light(6.85,2.41,-6.92,6,3.2)
  const fire=light(0,.94,-4.8,6,5)
  const pendants=[-2.4,-1,.4].map(z=>light(7,2.12,z,9,4))
  const uplight=add(new T.SpotLight(0xffaf65,28,8,.54,.77,1.5),-3.82,.21,-2.9)
@@ -335,10 +358,20 @@ async function start(){
   lamp.color.set(dusk?0xffe6a8:0xc1b198)
   warm.color.set(dusk?0xffc676:0x9d876d)
   pendants.forEach(o=>o.intensity=dusk?6.2:2.1)
+  pantry.intensity=dusk?6:3
   lights.forEach(o=>o.visible=dusk)
   $('#light').textContent=dusk?t('☀ Day','☀ 白天'):t('☾ Dusk','☾ 黄昏')
  }
  $('#light').onclick=()=>{dusk=!dusk;lighting()};lighting()
+ const roof=$('#roof')
+ function setRoof(visible){
+  for(const part of roofParts)part.visible=visible
+  roof.textContent=visible?t('Hide roof','隐藏屋顶'):t('Show roof','显示屋顶')
+  roof.setAttribute('aria-pressed',String(!visible))
+  renderer.shadowMap.needsUpdate=true;revision++
+ }
+ setRoof(true)
+ roof.onclick=()=>setRoof(!roofParts[0].visible)
  controls(renderer,scene,cam,(sec,changed)=>{
   if(changed)revision++
   water.uniforms.time.value=sec
@@ -365,6 +398,7 @@ function controls(renderer,scene,cam,animate){
  let board=false,angle='iso'
  const hint=$('#hint'),walkHint=hint.textContent
  function switchMode(){
+  if(board&&$('#roof').getAttribute('aria-pressed')==='true')$('#roof').click()
   board=!board;orbit.enabled=board
   document.body.classList.toggle('board',board)
   mode.textContent=board?t('Walk →','进入漫游 →'):t('Overview','整体沙盘')
@@ -382,11 +416,13 @@ function controls(renderer,scene,cam,animate){
  }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const views=[
-  [t('Pool','泳池'),1.87,1.64,8.35,.15,1,-4.7],
+  [t('Pool','泳池'),1.87,1.64,8.6,.15,1,-4.7],
   [t('Fire bowl','火盆'),-.68,1.54,-2.35,.2,.72,-4.9],
   [t('Pavilion','木亭'),2.44,1.60,1.02,6.88,1.29,1.50],
   [t('Garden','花园'),-3,1.62,-3.4,1.4,1,2.7],
-  [t('Dining','餐厅'),7.99,1.83,2.95,5.78,1.26,-.62]
+  [t('Dining','餐厅'),7.99,1.83,2.95,5.78,1.26,-.62],
+  [t('Kitchen','厨房'),6.67,1.79,-3.39,7.46,1.39,-5.53],
+  [t('Lounge','休息区'),8.04,1.72,1.56,6.32,1.02,4.19]
  ]
  let previous='',rendered=0
  let yaw=0,pitch=0,drag=null,current=0,last=0,zoom=0
@@ -436,7 +472,7 @@ function controls(renderer,scene,cam,animate){
   if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
   if(e.metaKey||e.ctrlKey||e.altKey)return
   if(['w','a','s','d'].includes(keyOf(e))){keys.add(keyOf(e));e.preventDefault()}
-  if(/^[1-5]$/.test(e.key))jump(Number(e.key)-1)
+  if(/^[1-7]$/.test(e.key))jump(Number(e.key)-1)
  })
  addEventListener('keyup',e=>keys.delete(keyOf(e)))
  addEventListener('blur',()=>{keys.clear();stopRoute()})
@@ -496,7 +532,7 @@ function controls(renderer,scene,cam,animate){
    walking=!settled&&!reduced
   }
   if(!board)cam.rotation.set(pitch,yaw,0)
-  const frame=[board,...cam.quaternion.toArray(),...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
+  const frame=[$('#roof').textContent,board,...cam.quaternion.toArray(),...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
   const changed=frame!==previous
   if(!changed && (reduced || now-rendered<40)){
    requestAnimationFrame(draw);return
@@ -511,5 +547,5 @@ function controls(renderer,scene,cam,animate){
 const id=new URLSearchParams(location.search).get('project')
 if(id&&id!=='red-hill'){
  status.textContent=t('Coming soon','暂未开放')
- $('#legacy').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
+ $('#roof').remove();$('#legacy').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
 }else start().catch(fallback)

@@ -6,7 +6,7 @@ The landing page and gallery link to the scene in a new tab for Red Hill only. T
 
 The pool, pavilion, paths, lights and woods are authored approximations of the concept. The five locally optimized TRELLIS models in assets/gardens/red-hill/models supply the lounge, planter, path light, rock and grass. Dimensions and camera positions are illustrative. Do not take construction measurements from the model.
 
-Use 1–5 to change viewpoints. Drag to turn, scroll to zoom, and use WASD, keyboard arrows or the on-screen pad to walk. Reset restores the selected view. Reduced motion freezes ambient animation.
+Use 1–7 to change viewpoints. Drag to turn, scroll to zoom, and use WASD, keyboard arrows or the on-screen pad to walk. Reset restores the selected view. Reduced motion freezes ambient animation.
 
 V14 generates the limestone and eucalyptus textures locally. The pool shader uses world-space ripples and view-dependent reflectance. When updating Three.js, check the Reflector shader substitutions in detail.js and inspect day and dusk from the pool. The planar reflection updates on camera and light changes. Ambient animation uses the cached reflection.
 
@@ -21,3 +21,9 @@ Both showroom.html and red-hill.html use the same Three.js scene. The former ope
 Run npm run verify:release from studio with Python Playwright and Chromium installed. CHROMIUM may point to an installed browser. Set CAPTURES to an existing temporary directory to inspect the showroom test views. Build output is staged under deploy before publishing to gh-pages.
 
 V18 uses a 20 by 24 metre conceptual base. The pool and building still use the walk's V17 geometry. The plan view is near-vertical perspective. Final dimensions, planting, orthographic inspection, design editing, engineering layers and a unified editable Blender source are later milestones. Do not use this study for construction.
+
+## V19 pool and pavilion
+
+In model mode toggle the roof to inspect the rooms. Walk mode restores the roof. Keys 6 and 7 visit the kitchen and lounge. The pool spans 4.5 × 10 scene metres. Run `node immersion/path.test.js` and `python immersion/test_showroom.py` after changing boundaries.
+
+From studio, after building, run `python immersion/capture.py /tmp/layout.json` followed by `blender -b --python-exit-code 1 -P immersion/architecture_blender.py -- /tmp/layout.json /tmp/Red-Hill-V19-Architecture.blend`. This editable architectural study uses component transforms from the web scene and local GLBs. Materials are simplified and browser shaders and procedural trees are excluded.

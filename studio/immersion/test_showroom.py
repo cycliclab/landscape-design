@@ -29,6 +29,9 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
         page.wait_for_timeout(650)
         return page.screenshot(path=str(Path(os.environ['CAPTURES'])/(label+'.png')) if 'CAPTURES' in os.environ else None)
     start = shot('fit')
+    page.locator('#roof').click()
+    assert shot('interior') != start
+    page.locator('#roof').click()
     page.mouse.move(390,280)
     page.mouse.down()
     page.mouse.move(510,240)
@@ -42,7 +45,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.locator('[data-view=iso]').tap()
     shot('mobile')
     page.locator('#mode').tap()
-    assert page.locator('nav button').count()==5 and page.locator('#pad').is_visible()
+    assert page.locator('nav button').count()==7 and page.locator('#pad').is_visible()
     page.locator('#mode').tap()
     assert page.locator('#survey').is_visible() and len(models)==5
     assert not errors, errors
