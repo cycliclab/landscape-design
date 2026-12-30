@@ -43,28 +43,6 @@ export function limestone(){
  })
 }
 
-// Fine eucalyptus sprays on intersecting planes let daylight pass between leaves.
-export function foliage(){
- return paint(512,(g,n)=>{
-  function branch(x,y,angle,len,depth){
-   const X=x+len*Math.cos(angle),Y=y+len*Math.sin(angle)
-   g.strokeStyle='#716451';g.lineWidth=depth+1
-   g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()
-   if(depth){
-    for(let i=-1;i<=1;i++)branch(X,Y,angle+i*.66+noise()*.45-.225,len*.7,depth-1)
-   }else for(let i=0;i<14;i++){
-    const t=noise(),a=angle+(i%2?1:-1)*(.35+noise()*1.5)
-    g.save();g.translate(x+(X-x)*t,y+(Y-y)*t);g.rotate(a)
-    const l=18+noise()*42
-    g.fillStyle='hsl('+(68+noise()*48)+' 24% '+(25+noise()*40)+'%)'
-    g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(l*.52,-11,l,6)
-    g.quadraticCurveTo(l*.55,6,0,0);g.fill();g.restore()
-   }
-  }
-  for(let i=0;i<6;i++)branch(n/2,n/2,i*1.047,70,3)
- })
-}
-
 export function poolSurface(water){
  water.uniforms.time={value:0}
  water.uniforms.sunlight={value:0}

@@ -63,6 +63,32 @@ for asset in data['placements']:
         instance=bpy.data.objects.new(f"{asset['name']}.{j:03d}",geo)
         group('Garden assets').objects.link(instance)
         instance.matrix_world=basis@m@basis.inverted()
+for item in data.get('vegetation',[]):
+    name=item['name']
+    pts=item['points']
+    geo=bpy.data.meshes.new(name)
+    geo.from_pydata(list(zip(pts[::3],pts[1::3],pts[2::3])),[],
+                    [(i,i+1,i+2) for i in range(0,len(pts)//3,3)])
+    geo.transform(basis)
+    colors=item['colors']
+    if colors:
+        attr=geo.color_attributes.new(name='Tint',type='FLOAT_COLOR',domain='POINT')
+        attr.data.foreach_set('color',[v for i in range(0,len(colors),3) for v in (*colors[i:i+3],1)])
+        mat=bpy.data.materials.new(name)
+        mat.diffuse_color=(*[sum(colors[k::3])*3/len(colors) for k in range(3)],1)
+        mat.use_nodes=True
+        tree=mat.node_tree
+        node=tree.nodes.new('ShaderNodeVertexColor')
+        node.layer_name='Tint'
+        tree.links.new(node.outputs['Color'],tree.nodes['Principled BSDF'].inputs['Base Color'])
+    else:
+        mat=material('b7a795')
+    geo.materials.append(mat)
+    for j,values in enumerate(item['ms']):
+        obj=bpy.data.objects.new(f"{name}.{j:03d}",geo)
+        group('Trees' if name.startswith(('Eucalyptus','Bark')) else 'Understorey').objects.link(obj)
+        m=Matrix([values[i:i+4] for i in range(0,16,4)]).transposed()
+        obj.matrix_world=basis@m@basis.inverted()
 bpy.ops.object.camera_add(location=(-15,-33,37))
 cam=bpy.context.object
 cam.rotation_euler=(Vector((1,0,0))-cam.location).to_track_quat('-Z','Y').to_euler()

@@ -1,9 +1,10 @@
+import {planting,islands} from './botany.js'
 import {rooms} from './architecture.js'
 import {basin,poolSpec} from './pool.js'
 import {site,survey} from './maquette.js'
 import {woodland,oakGrain,lantern} from './woodland.js'
 import {allowed,route,planterZ} from './path.js'
-import {limestone,foliage,poolSurface} from './detail.js'
+import {limestone,poolSurface} from './detail.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -66,7 +67,7 @@ async function start(){
   if(i!==2){
    const width=[5.4,1.04,0,.62,height*2][i]
    contacts.push(new T.PlaneGeometry(width,width*(i===0?.74:1)).rotateX(-Math.PI/2)
-    .translate(x,Math.max(0,y)+.004,z))
+    .translate(x,(y<-.15?-.15:Math.max(0,y))+.004,z))
   }
   placements[i].push(new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromAxisAngle(V(0,1,0),angle),V(k,k*stretch,k)))
  }
@@ -274,13 +275,17 @@ async function start(){
  }
  for(let z of [-6,-1,3,7])place(3,-3.4,0,z,.64)
  for(let z of [-6.5,6.6])place(3,2.75,0,z,.64)
- for(let side of [-1,1])for(let i=0;i<25;i++){
-  const x=side<0?rand(-5.4,-4.2):rand(-5,5)
-  const z=side<0?rand(-8,8):rand(-9,-7.6)
-  place(2,x,-.08,z,rand(.55,1.35),rand(0,6.28))
-  if(i%3===0)place(4,x+.25,-.12,z+.22,rand(.4,.94),i,.73)
+ for(const [x,z,r] of islands){
+  contacts.push(new T.PlaneGeometry(r*3,r*3).rotateX(-Math.PI/2).translate(x,-.146,z))
+  for(let i=0;i<5;i++){
+   const a=i*2.4+x
+   place(2,x+Math.cos(a)*r*.82,-.2,z+Math.sin(a)*r*.82,rand(.58,1.08),a)
+  }
+  for(let i=0;i<3;i++){
+   const a=i*.86+z,h=r*(.83-i*.22)
+   place(4,x+Math.cos(a)*r*.89,-.23,z+Math.sin(a)*r*.89,h,a,.65+i*.09)
+  }
  }
- for(let i=0;i<16;i++)place(2,rand(-5,7),-.15,rand(8.9,10.6),rand(.68,1.5),i)
  const shade=document.createElement('canvas')
  shade.width=shade.height=64
  const shadeBrush=shade.getContext('2d')
@@ -294,10 +299,8 @@ async function start(){
   const transforms=placements[i],o=add(new T.InstancedMesh(g,mat,transforms.length))
   o.castShadow=o.receiveShadow=true;o.name=names[i];transforms.forEach((m,j)=>o.setMatrixAt(j,m))
  })
- const canopy=foliage()
- const leaves=[0xa3b982,0xbbcc99,0x92b197,0xbccc88].map(color=>mat(color,{map:canopy,side:T.DoubleSide,alphaTest:.37}))
- for(const m of leaves)batches.set(m,[])
- woodland(batches,leaves)
+ const grove=woodland(batches)
+ const plants=planting(scene,grove.crowns)
  for(const [material,list] of batches){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
   const part=add(new T.Mesh(geo,material))
@@ -374,6 +377,7 @@ async function start(){
  roof.onclick=()=>setRoof(!roofParts[0].visible)
  controls(renderer,scene,cam,(sec,changed)=>{
   if(changed)revision++
+  plants.update(sec,cam)
   water.uniforms.time.value=sec
   fire.intensity=5.5+.7*Math.sin(7*sec)
   flames.forEach((f,i)=>{
@@ -391,8 +395,6 @@ function addCursor(scene){
 }
 
 function controls(renderer,scene,cam,animate){
- const legacy=$('#legacy')
- legacy.textContent=t('Material lab · Classic ↗','旧版选材 ↗')
  const {orbit,fit,zoom:scale}=survey(cam,canvas)
  const mode=$('#mode'),tools=$('#survey')
  let board=false,angle='iso'
@@ -547,5 +549,5 @@ function controls(renderer,scene,cam,animate){
 const id=new URLSearchParams(location.search).get('project')
 if(id&&id!=='red-hill'){
  status.textContent=t('Coming soon','暂未开放')
- $('#roof').remove();$('#legacy').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
+ $('#roof').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
 }else start().catch(fallback)

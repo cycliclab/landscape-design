@@ -25,6 +25,7 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(SimpleHTTPRequestHandler, dir
     page.locator('#status').wait_for(state='hidden')
     assert models == [200]*5
     assert page.locator('#survey').is_visible()
+    assert page.locator("#legacy").count()==0
     def shot(label):
         page.wait_for_timeout(650)
         return page.screenshot(path=str(Path(os.environ['CAPTURES'])/(label+'.png')) if 'CAPTURES' in os.environ else None)

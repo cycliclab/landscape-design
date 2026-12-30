@@ -16,7 +16,7 @@ V16 opens the bay between z=0 and z=2. Select Pavilion (3) and walk forward thro
 
 ## V18 shared courtyard
 
-Both showroom.html and red-hill.html use the same Three.js scene. The former opens with a fitted perspective overview. The latter starts on the pool path. Changing modes does not reload assets. The showroom accepts the existing poolside, hearth and pavilion view links. During migration the previous design controls are available at showroom-legacy.html. Those older studies do not edit the shared courtyard.
+Both showroom.html and red-hill.html use the same Three.js scene. The former opens with a fitted perspective overview. The latter starts on the pool path. Changing modes does not reload assets. The showroom accepts the existing poolside, hearth and pavilion view links. The previous study is archived at showroom-legacy.html without an entry in the viewer. Those older studies do not edit the shared courtyard.
 
 Run npm run verify:release from studio with Python Playwright and Chromium installed. CHROMIUM may point to an installed browser. Set CAPTURES to an existing temporary directory to inspect the showroom test views. Build output is staged under deploy before publishing to gh-pages.
 
@@ -26,4 +26,10 @@ V18 uses a 20 by 24 metre conceptual base. The pool and building still use the w
 
 In model mode toggle the roof to inspect the rooms. Walk mode restores the roof. Keys 6 and 7 visit the kitchen and lounge. The pool spans 4.5 × 10 scene metres. Run `node immersion/path.test.js` and `python immersion/test_showroom.py` after changing boundaries.
 
-From studio, after building, run `python immersion/capture.py /tmp/layout.json` followed by `blender -b --python-exit-code 1 -P immersion/architecture_blender.py -- /tmp/layout.json /tmp/Red-Hill-V19-Architecture.blend`. This editable architectural study uses component transforms from the web scene and local GLBs. Materials are simplified and browser shaders and procedural trees are excluded.
+From studio, after building, run `python immersion/capture.py /tmp/layout.json` followed by `blender -b --python-exit-code 1 -P immersion/architecture_blender.py -- /tmp/layout.json /tmp/Red-Hill-V20.blend`. This editable architectural study uses component transforms from the web scene and local GLBs. Materials are simplified and browser shaders are excluded.
+
+## V20 planting
+
+Three gum trees have 24 instanced branch clusters. Nine planted areas mix Westringia, Correa, Dianella, Anigozanthos, Lomandra and grouped boulders. The two geometry levels switch at 24 and 28 metres from the site origin. Ambient movement follows reduced-motion preferences. Run `node immersion/botany.test.mjs` to check instance data, the entrance and both detail levels.
+
+The capture includes high-detail geometry, transforms and vertex colours. To export the static study from Blender use glTF Binary with Apply Modifiers enabled. The WebGL pool, lighting, wind and reflections remain viewer effects. UVs on imported assets and procedural texture coordinates are partial. The editable study does not include a complete PBR library.

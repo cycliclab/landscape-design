@@ -34,7 +34,8 @@ export function lantern(){
  })
 }
 
-export function woodland(batches,leaves){
+export function woodland(batches){
+ const crowns=[]
  const bark=texture(512,512,(g,w,h)=>{
   g.fillStyle='#b7a795';g.fillRect(0,0,w,h)
   for(let i=0;i<2500;i++){
@@ -58,22 +59,20 @@ export function woodland(batches,leaves){
   tube.computeVertexNormals()
   batches.get(trunk).push(tube)
  }
- for(const [x,z,s,k] of [[-4.7,-3.7,1,1],[-5.6,4.2,.81,-1],[1.6,-8.66,.76,1]]){
+ for(const [x,z,s,k] of [[-4.7,-3.7,1,1],[-5.6,4.2,.81,-1],[1.6,-8.44,.76,1]]){
   function branch(path,a,b){
    const pts=path.map(([u,v,w])=>[x+u*s,v*s,z+w*s*k])
    limb(pts,a*s,b*s)
    if(b>.12)return
    const [tx,ty,tz]=pts.at(-1)
-   for(let i=0;i<16;i++){
-    const size=.86+random()*1.12
-    const clump=new T.PlaneGeometry(size,size).rotateY(i*2.4).rotateX(i*.63)
-    batches.get(leaves[i%4]).push(clump.translate(Math.max(-7.56,tx+random()*2-1),ty+random()-.5,Math.max(-10.55,tz+random()*2-1)))
-   }
+   crowns.push([tx,ty,tz,s*1.13,tx+ty])
+   const [bx,by,bz]=pts.at(-2)
+   crowns.push([bx,by,bz,s*.76,-ty])
   }
   branch([[0,-.35,0],[.14,1,.04],[.62,2.85,-.18],[1.18,4.3,-.3],[2.15,6,-.8]],.48,.21)
   branch([[.44,2.32,-.08],[.01,3.54,.17],[-.55,4.3,.58],[-2.62,5.2,1.08]],.22,.042)
   branch([[1,3.9,-.24],[1.74,4.45,.08],[2.94,4.79,.98],[4.64,5.42,1.4]],.18,.036)
-  branch([[1.58,5,-.5],[1.48,6.12,-1],[.8,7.8,-2.47]],.18,.04)
+  branch([[1.58,5,-.5],[1.48,6.12,-1],[.8,7.8,-1.97]],.18,.04)
   branch([[2.06,5.84,-.77],[2.95,6.46,-1.14],[4.7,6.93,-1.92]],.2,.04)
  }
  // Each blade follows a bent ribbon with a darker root and a tapered tip.
@@ -104,4 +103,5 @@ export function woodland(batches,leaves){
  blades.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  blades.computeVertexNormals()
  batches.set(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),[blades])
+ return {crowns,trunks:batches.get(trunk),blades}
 }
