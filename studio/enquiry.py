@@ -172,7 +172,7 @@ def visualiser(zh, base):
     buttons = ''
     for i, ((key, name), (style, desc)) in enumerate(zip(_PROJECTS, studies), 1):
         buttons += f'<button type="button" data-key="{key}" aria-pressed="false">{style}</button>'
-        tour = f'<a href="showroom.html?project=red-hill">{t("Try materials in 3D","在三维模型里换材料")} ↗</a>' if key=='red-hill' else t('3D tour · Coming soon','三维漫游 · 暂未开放')
+        tour = f'<a href="showroom.html?project=red-hill">{t("Explore the garden in 3D","查看庭院沙盘")} ↗</a>' if key=='red-hill' else t('3D tour · Coming soon','三维漫游 · 暂未开放')
         figures += f"""
         <figure data-study="{key}">
           <img src="{base}assets/gardens/{key}/{key}.webp" width="1440" height="900" alt="{name} · {style}">

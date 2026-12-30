@@ -65,9 +65,9 @@ export function woodland(batches,leaves){
    if(b>.12)return
    const [tx,ty,tz]=pts.at(-1)
    for(let i=0;i<16;i++){
-    const size=1+random()*1.55
+    const size=.86+random()*1.12
     const clump=new T.PlaneGeometry(size,size).rotateY(i*2.4).rotateX(i*.63)
-    batches.get(leaves[i%4]).push(clump.translate(tx+random()*2-1,ty+random()-.5,tz+random()*2-1))
+    batches.get(leaves[i%4]).push(clump.translate(Math.max(-7.56,tx+random()*2-1),ty+random()-.5,Math.max(-10.55,tz+random()*2-1)))
    }
   }
   branch([[0,-.35,0],[.14,1,.04],[.62,2.85,-.18],[1.18,4.3,-.3],[2.15,6,-.8]],.48,.21)

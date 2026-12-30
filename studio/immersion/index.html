@@ -1,4 +1,4 @@
-<!doctype html><html lang="en-AU"><meta charset="utf-8">
+<!doctype html><html lang="en-AU"><meta charset="utf-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Red Hill · Garden walk</title>
 <style>
@@ -23,11 +23,36 @@ nav button[aria-pressed=true]{background:#f4e4c8;color:#152b23}
 @media(max-width:820px){#pad{bottom:146px}header{gap:5px}button,a{padding:0 11px;font-size:13px}small{font-size:9px}nav{gap:3px}nav button{padding:0 8px}#hint{font-size:12px}}
 @media(max-width:480px){nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}nav button{min-width:0;padding:0 2px;font-size:12px}footer{width:92%}header a{display:none}#pad{bottom:124px}}
 @media(max-height:500px){#pad{bottom:14px}footer{bottom:14px;max-width:68%}header{top:10px}#hint{display:none}}
+body{height:100vh;background:radial-gradient(ellipse at 48% 40%,#faf8f1,#d9d7cb);color:#18382c}
+body.dusk{background:radial-gradient(ellipse at 48% 40%,#434d51,#182329);color:#fff8eb}
+body:after{background:none}
+body:not(.dusk) small{color:#825f35}
+button,a,#status{color:#fff8eb}
+#survey,.board #pad,.board nav{display:none}
+.board #survey{display:flex;gap:5px;margin-top:10px}
+.board footer{left:50%;transform:translateX(-50%);text-align:center;width:max-content}
+#hint{padding:6px 10px;background:#122922bf;color:white;border-radius:12px;display:inline-block}
+.board #hint{background:none;color:inherit;text-shadow:none}
+body:not(.board) header>div{color:white;text-shadow:0 1px 6px #000;background:#122922aa;border-radius:12px;padding:9px}
+body:not(.board) header small{color:#efcf9d}
+#mode{background:#efce93;color:#1c3029;border-color:#83561830;font-weight:600}
+@media(max-width:600px){
+ header small{display:none}header{top:12px}h1{font-size:23px}
+ #survey button{min-width:0;flex:1;padding:0 2px;font-size:12px}
+ .board footer{width:96%;max-width:96%;bottom:14px}
+ .board #survey{gap:2px}
+ #hint{font-size:11px}
+}
+@media(max-height:500px){.board footer{max-width:96%}}
+body:not(.board) #legacy{display:none}
+#legacy{font-size:12px}
+@media(max-width:720px){.board #legacy{display:inline-grid;position:fixed;right:4%;top:65px;min-height:32px}}
+@media(max-height:500px){.board #legacy{display:none}}
 </style>
 <canvas></canvas><img id="cover" alt="">
 <header><div style="margin-right:auto"><small>EUCALYPTUS &amp; STONE</small><h1>Red Hill</h1></div>
-<button id="light"></button><button id="reset">↺</button><a id="home" target="_blank" rel="noopener noreferrer" href="index.html?project=red-hill">↗</a></header>
+<a id="legacy" href="showroom-legacy.html?project=red-hill" target="_blank" rel="noopener noreferrer"></a><button id="mode"></button><button id="light"></button><button id="reset">↺</button><a id="home" target="_blank" rel="noopener noreferrer" href="index.html?project=red-hill">↗</a></header>
 <div id="status" role="status">Red Hill …</div>
-<footer><div id="hint"></div><nav></nav></footer>
+<footer><div id="hint"></div><nav></nav><div id="survey"></div></footer>
 <div id="pad"></div>
 <script>/*APP*/</script></html>

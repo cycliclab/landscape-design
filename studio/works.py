@@ -187,7 +187,7 @@ def _render(zh,base,is_gallery):
             names=t(['Poolside','Hearth','Pavilion'],['池畔','火塘','凉亭'])
             frames=''.join(f"""<a href="showroom.html?project=red-hill&amp;view={key}"><img loading="lazy" width="1152" height="648" src="{base}assets/gardens/red-hill/rh-{key}.webp" alt="{name}"><span>0{n} / {name} ↗</span></a>""" for n,(key,name) in enumerate(zip(['poolside','hearth','pavilion'],names),1))
             body+=f"""<section id="views"><small>{t('From the model · Cycles renders','模型实渲 · Cycles')}</small><h2>{t('Three views at dusk','暮色下的三个视角')}</h2>
-            <p>{t('Select a view to open the live model at the same camera position.','选择一张渲染图，从同一机位进入实时模型。')}</p><div class="rh-frames">{frames}</div></section>"""
+            <p>{t('Choose a study to explore that area in the current model.','选择一张概念图，在新版模型里探索对应区域。')}</p><div class="rh-frames">{frames}</div></section>"""
         templates.append(f'<template data-work="{slug}">{head}{body}</template>')
     extra='<style>'+(_GALLERY/'stage.css').read_text()+'</style>' if is_gallery else ''
     runtime=_SCRIPT

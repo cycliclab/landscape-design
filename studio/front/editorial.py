@@ -54,7 +54,7 @@ def sections(t,base,slugs,names,styles):
       <h2 id="bench-title">{t('From light to <i>layers.</i>','从光影到<i>构造。</i>')}</h2>
       <div class="bench-grid">
        <a href="showroom.html?project=red-hill"><div class="model-photo">{defer('gardens/red-hill/rh-poolside.webp')}</div>
-       <h3>{t('Explore in 3D','走进三维庭院')} ↗</h3><p>{t('Move through the pavilion, try different finishes and change the time of day.','走入木亭，换换地面材料，观察一天中的光线变化。')}</p></a>
+       <h3>{t('Explore in 3D','走进三维庭院')} ↗</h3><p>{t('Rotate the whole garden, zoom into the pool and walk into the pavilion.','旋转庭院沙盘，放大泳池细节，再走进木亭。')}</p></a>
        <a href="engineering.html"><div class="drawing">{defer('layers.svg','',490,660)}</div>
        <h3>{t('Inside the build','拆解九层构造')} ↗</h3><p>{t('Separate the nine layers, from the ground beneath the paving to the tree canopy.','逐层查看铺装下的基层、管线和头顶的树冠。')}</p></a>
       </div>

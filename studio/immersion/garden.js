@@ -1,3 +1,4 @@
+import {site,survey} from './maquette.js'
 import {woodland,oakGrain,lantern} from './woodland.js'
 import {allowed,route,planterZ} from './path.js'
 import {limestone,foliage,poolSurface} from './detail.js'
@@ -51,10 +52,10 @@ function fallback(error){
  status.append(document.createElement('br'),retry)
 }
 async function start(){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
  canvas.addEventListener('webglcontextlost',()=>fallback('WebGL context lost'))
- const scene=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.045,90)
- const [models,forest]=await Promise.all([Promise.all(names.map(asset)),new T.TextureLoader().loadAsync(photo)])
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(64,1,.045,650)
+ const models=await Promise.all(names.map(asset))
  // Soft contact shading stays under each object in both lighting modes.
  const contacts=[]
  const placements=names.map(()=>[])
@@ -81,7 +82,7 @@ async function start(){
   batches.get(m).push(new T.BoxGeometry(w,h,d).translate(x,y,z))
  }
  // Ground plane is y=0. Pool bounds are [-2,2] x [-2,7].
- box(0,-.37,0,26,.45,28,mat(0x302c22))
+ site(scene,box,mat,surface)
  wood.map=timber;concrete.map=surface;floor.map=surface
  const stones=[0xc3ad95,0xbfa990,0xb69f87,0xb7a28e].map(c=>mat(c,{map:surface}))
  for(let i=-5;i<5;i++)for(let j=-8;j<9;j++){
@@ -130,6 +131,9 @@ async function start(){
  // Timber pavilion, a screened dining room and stepped landing.
  box(6.7,.06,-1,6.15,.34,14,floor)
  box(6.6,3.29,-1,7.5,.26,14.7,charcoal)
+ const seam=mat(0x444540)
+ for(let i=0;i<19;i++)box(2.99+i*.4,3.439,-1,.032,.044,14.63,seam)
+ for(const z of [-8.32,6.32])box(6.6,3.445,z,7.5,.052,.055,seam)
  box(6.6,3.12,-1,7.44,.09,14.55,wood)
  box(3.06,3.06,-1,.05,.045,14.2,warm)
  box(3.4,.07,-1,.53,.14,13.9,concrete)
@@ -219,7 +223,12 @@ async function start(){
  for(let z=-8;z<6;z+=.18)box(6.6,3.048,z,7.3,.06,.08,wood)
  for(let z=-8;z<=6;z+=2)box(4.95,1.62,z,.12,3,.12,charcoal)
  for(let z=-8;z<6;z+=.17)box(9,1.6,z,.19,2.94,.154,wood)
- for(let z of [-8,6])box(7,1.6,z,4.2,3,.18,bronze)
+ for(let z of [-8,6]){
+  box(7,1.6,z,4.2,3,.18,bronze)
+  for(let i=0;i<31;i++)box(5+i*.132,1.64,z+Math.sign(z)*.107,.106,2.96,.05,wood)
+ }
+ box(9.13,1.62,-1,.085,3,14.1,bronze)
+ for(let i=0;i<90;i++)box(9.2,1.62,-7.93+i*.156,.08,3,.125,wood)
  for(let z of [-6,-4,2,4])for(let i=0;i<12;i++)box(4.98,1.6,z+.16*i,.2,2.9,.1,wood)
  contacts.push(new T.PlaneGeometry(2.93,5.2).rotateX(-Math.PI/2).translate(7,.258,-1))
  box(7,1,-1,1.35,.08,4,wood)
@@ -264,54 +273,9 @@ async function start(){
   const transforms=placements[i],o=add(new T.InstancedMesh(g,mat,transforms.length))
   o.castShadow=o.receiveShadow=true;o.name=names[i];transforms.forEach((m,j)=>o.setMatrixAt(j,m))
  })
- // Wrap the wooded edge of the project photo around the far perimeter.
- forest.colorSpace=T.SRGBColorSpace
- const backdrop=new T.SphereGeometry(22,96,42)
- const uv=backdrop.attributes.uv
- for(let i=0;i<uv.count;i++){
-  let u=uv.getX(i)*12
-  uv.setXY(i,.012+.396*(1-Math.abs(u%2-1)),Math.max(.18,(uv.getY(i)-.34)*1.5+.11))
- }
- const woods=solid(0xffffff);woods.map=forest;woods.side=T.DoubleSide
- add(new T.Mesh(backdrop,woods),0,3,0)
  const canopy=foliage()
- const bark=mat(0x998675,{map:timber}),leaves=[0xa3b982,0xbbcc99,0x92b197,0xbccc88].map(color=>mat(color,{map:canopy,side:T.DoubleSide,alphaTest:.37}))
- function limb(a,b,r){
-  const v=b.clone().sub(a),g=new T.CylinderGeometry(r*.64,r,v.length(),9)
-  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize()))
-  g.translate(...a.clone().lerp(b,.5).toArray())
-  if(!batches.has(bark))batches.set(bark,[])
-  batches.get(bark).push(g)
- }
- for(let j=0;j<48;j++){
-  let a=V(rand(-12,12),-.3,rand(-14,14))
-  if(Math.abs(a.x)<10&&Math.abs(a.z)<10)a.x=rand(-11,-6)
-  if(j<8)a=V(-7+j*1.75,-.28,rand(-10.5,-8.7))
-  const r=rand(.11,.29), b=a.clone().add(V(rand(-1,1),rand(3.4,6),rand(-1,1)))
-  limb(a,b,r)
-  for(let k=0;k<4;k++){
-   const tip=b.clone().add(V(rand(-3,3),rand(2,5),rand(-3,3)))
-   const joint=b.clone().lerp(tip,rand(.25,.65))
-   joint.y-=rand(0,.55)
-   limb(b,joint,r*.56)
-   limb(joint,tip,r*.35)
-   const m=leaves[k]
-   if(!batches.has(m))batches.set(m,[])
-   for(let q=0;q<12;q++){
-    const size=rand(1.55,2.95)
-    const clump=new T.PlaneGeometry(size,size).rotateY(q*2.4).rotateX(q*.7)
-    clump.rotateZ(rand(-.52,.52))
-    batches.get(m).push(clump.translate(tip.x+rand(-1.3,1.3),tip.y+rand(-.54,.54),tip.z+rand(-1.3,1.3)))
-   }
-  }
- }
- // Fill the understory with smaller sprays below the canopy.
- for(let j=0;j<360;j++){
-  const side=j%3, x=side===0?rand(-9,-5.2):rand(-9,9)
-  const z=side===0?rand(-11,11):(side===1?-1:1)*rand(9.3,12)
-  const size=rand(1.1,2.8)
-  batches.get(leaves[j%4]).push(new T.PlaneGeometry(size,size).rotateY(j*2.4).translate(x,rand(.23,1.5),z))
- }
+ const leaves=[0xa3b982,0xbbcc99,0x92b197,0xbccc88].map(color=>mat(color,{map:canopy,side:T.DoubleSide,alphaTest:.37}))
+ for(const m of leaves)batches.set(m,[])
  woodland(batches,leaves)
  for(const [material,list] of batches){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
@@ -328,7 +292,7 @@ async function start(){
  sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.024
  Object.assign(sun.shadow.camera,{left:-13,right:13,bottom:-13,top:13,near:.5,far:40})
  sun.shadow.camera.updateProjectionMatrix()
- scene.background=new T.Color(0xb0bcc3)
+ renderer.setClearColor(0x000000,0)
  scene.fog=new T.FogExp2(0x718081,.032)
  const light=(x,y,z,p,d)=>add(new T.PointLight(0xffa350,p,d,1.65),x,y,z)
  const fire=light(0,.94,-4.8,6,5)
@@ -356,7 +320,7 @@ async function start(){
   f.scale.x=rand(.105,.21)
   flames.push(f)
  }
- let dusk=true
+ let dusk=!files.showroom
  function lighting(){
   revision++
   water.uniforms.sunlight.value=dusk?0:1
@@ -366,7 +330,7 @@ async function start(){
   sun.color.set(dusk?0xffbd80:0xffedcd)
   sun.intensity=dusk?1.28:3.1
   renderer.shadowMap.needsUpdate=true
-  woods.color.setScalar(dusk?.94:2.1)
+  document.body.classList.toggle('dusk',dusk)
   scene.fog.color.set(dusk?0x3f4d5c:0xbac9bc)
   lamp.color.set(dusk?0xffe6a8:0xc1b198)
   warm.color.set(dusk?0xffc676:0x9d876d)
@@ -394,6 +358,28 @@ function addCursor(scene){
 }
 
 function controls(renderer,scene,cam,animate){
+ const legacy=$('#legacy')
+ legacy.textContent=t('Material lab · Classic ↗','旧版选材 ↗')
+ const {orbit,fit,zoom:scale}=survey(cam,canvas)
+ const mode=$('#mode'),tools=$('#survey')
+ let board=false,angle='iso'
+ const hint=$('#hint'),walkHint=hint.textContent
+ function switchMode(){
+  board=!board;orbit.enabled=board
+  document.body.classList.toggle('board',board)
+  mode.textContent=board?t('Walk →','进入漫游 →'):t('Overview','整体沙盘')
+  hint.textContent=board?t('Drag to orbit · Scroll to zoom · Right drag to pan','拖动旋转 · 滚轮或双指缩放 · 右键或双指平移'):walkHint
+  scene.fog.density=board?0:.012
+  stopRoute();keys.clear();walking=false;drag=press=null
+  if(board){angle='iso';resize()}else jump(current)
+ }
+ mode.onclick=switchMode
+ for(const [key,en,zh] of [['iso','Fit','全景'],['plan','Top','俯视'],['front','Front','正面'],['side','Side','侧面'],['back','Rear','背面'],['minus','−','−'],['plus','+','+']]){
+  const b=document.createElement('button')
+  b.textContent=t(en,zh);b.dataset.view=key
+  b.onclick=()=>{if(key==='plus'||key==='minus')scale(key==='plus'?.8:1.25);else{angle=key;fit(angle)}}
+  tools.append(b)
+ }
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const views=[
   [t('Pool','泳池'),1.87,1.64,8.35,.15,1,-4.7],
@@ -424,8 +410,8 @@ function controls(renderer,scene,cam,animate){
  }
  function resize(){
   previous=""
-  cam.aspect=innerWidth/innerHeight;cam.fov=(cam.aspect<.9?79:63)+zoom
-  cam.updateProjectionMatrix()
+  cam.aspect=innerWidth/innerHeight;cam.fov=board?31:(cam.aspect<.9?79:63)+zoom
+  cam.updateProjectionMatrix();if(board)fit(angle)
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.4,Math.sqrt(1900000/(innerWidth*innerHeight))))
   renderer.setSize(innerWidth,innerHeight,false)
  }
@@ -433,7 +419,7 @@ function controls(renderer,scene,cam,animate){
  views.forEach(([label],i)=>{
   const b=document.createElement('button');b.textContent=label;b.onclick=()=>jump(i);nav.append(b)
  })
- $('#reset').onclick=()=>jump(current)
+ $('#reset').onclick=()=>board?fit(angle='iso'):jump(current)
  const directions=[['w','↑',t('Forward','向前')],['a','←',t('Left','向左')],['s','↓',t('Back','向后')],['d','→',t('Right','向右')]]
  for(const [key,icon,name] of directions){
   const b=document.createElement('button')
@@ -447,13 +433,14 @@ function controls(renderer,scene,cam,animate){
  }
  const keyOf=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
  addEventListener('keydown',e=>{
+  if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
   if(e.metaKey||e.ctrlKey||e.altKey)return
   if(['w','a','s','d'].includes(keyOf(e))){keys.add(keyOf(e));e.preventDefault()}
   if(/^[1-5]$/.test(e.key))jump(Number(e.key)-1)
  })
  addEventListener('keyup',e=>keys.delete(keyOf(e)))
  addEventListener('blur',()=>{keys.clear();stopRoute()})
- canvas.onpointerdown=e=>{stopRoute();canvas.setPointerCapture(e.pointerId);press=drag=e}
+ canvas.onpointerdown=e=>{if(board)return;stopRoute();canvas.setPointerCapture(e.pointerId);press=drag=e}
  canvas.onpointermove=e=>{
   if(drag?.pointerId!==e.pointerId)return
   if(press&&Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)<6)return
@@ -478,7 +465,7 @@ function controls(renderer,scene,cam,animate){
   cursor.position.copy(hit);cursor.position.y+=.024
  }
  canvas.onlostpointercapture=()=>{drag=press=null}
- canvas.onwheel=e=>{zoom=T.MathUtils.clamp(zoom+Math.sign(e.deltaY)*4,-25,12);resize()}
+ canvas.onwheel=e=>{if(board)return;zoom=T.MathUtils.clamp(zoom+Math.sign(e.deltaY)*4,-25,12);resize()}
  function move(key,step){
   stopRoute()
   const a=yaw+({w:0,s:Math.PI,d:-Math.PI/2,a:Math.PI/2})[key]
@@ -487,7 +474,10 @@ function controls(renderer,scene,cam,animate){
   if(allowed(x,p.z))p.x=x
   if(allowed(p.x,z))p.z=z
  }
- jump(0)
+ const requested=['poolside','hearth','pavilion'].indexOf(new URLSearchParams(location.search).get('view'))
+ jump(Math.max(0,requested))
+ mode.textContent=t('Overview','整体沙盘')
+ if(files.showroom&&requested<0)switchMode()
  function draw(now){
   const dt=Math.min(.08,(now-last)/1000);last=now
   for(const key of keys)move(key,dt*2/Math.sqrt(keys.size))
@@ -505,8 +495,8 @@ function controls(renderer,scene,cam,animate){
    cam.position.y=reduced||settled?height:T.MathUtils.damp(y,height,13,dt)
    walking=!settled&&!reduced
   }
-  cam.rotation.set(pitch,yaw,0)
-  const frame=[...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
+  if(!board)cam.rotation.set(pitch,yaw,0)
+  const frame=[board,...cam.quaternion.toArray(),...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
   const changed=frame!==previous
   if(!changed && (reduced || now-rendered<40)){
    requestAnimationFrame(draw);return
@@ -518,4 +508,8 @@ function controls(renderer,scene,cam,animate){
  }
  draw(performance.now());status.hidden=true;$('#cover').style.opacity=0
 }
-start().catch(fallback)
+const id=new URLSearchParams(location.search).get('project')
+if(id&&id!=='red-hill'){
+ status.textContent=t('Coming soon','暂未开放')
+ $('#legacy').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
+}else start().catch(fallback)

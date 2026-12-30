@@ -5,13 +5,14 @@ const {outputFiles}=await build({entryPoints:['immersion/garden.js'],bundle:true
 const bundle='/*! '+read('node_modules/three/LICENSE','utf8')+' */\n'+outputFiles[0].text
 const shell=read('immersion/index.html','utf8')
 const models=Object.fromEntries(['Lounge','Boulder','Planter','Bollard','Lomandra'].map(n=>[n,read(root+'models/'+n+'.glb','base64')]))
-for(const zh of [false,true]){
+for(const zh of [false,true])for(const showroom of [false,true]){
  const base=zh?'../':''
- const path=(zh?'zh/':'')+'red-hill.html'
- const page=shell.replace('en-AU',zh?'zh-CN':'en-AU').replace('Garden walk',zh?'庭院漫游':'Garden walk')
- write('release/'+path+'.http',page.replace('<script>/*APP*/</script>', '<script>const files={base:"'+base+root+'"}</script><script src="'+base+'assets/red-hill-3d.js"></script>'))
+ const path=(zh?'zh/':'')+(showroom?'showroom.html':'red-hill.html')
+ if(showroom)write('release/'+path.replace('showroom','showroom-legacy'),read('release/'+path))
+ const page=shell.replace('Garden walk',showroom?(zh?'庭院沙盘':'Garden model'):'Garden walk').replace('en-AU',zh?'zh-CN':'en-AU').replace('Garden walk',zh?'庭院漫游':'Garden walk')
+ write('release/'+path+'.http',page.replace('<script>/*APP*/</script>', '<script>const files={showroom:'+showroom+',base:"'+base+root+'"}</script><script src="'+base+'assets/red-hill-3d.js"></script>'))
  for(const dir of ['release','dist']){
-  const assets={models,photo:'data:image/webp;base64,'+read(root+'red-hill.webp','base64')}
+  const assets={showroom,models,photo:'data:image/webp;base64,'+read(root+'red-hill.webp','base64')}
   write(dir+'/'+path,page.replace('/*APP*/',()=> 'const files='+JSON.stringify(assets)+';'+bundle))
  }
 }

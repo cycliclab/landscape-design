@@ -13,3 +13,11 @@ V14 generates the limestone and eucalyptus textures locally. The pool shader use
 V15 adds a glazed pavilion, a separate cached planar reflection, and tap-to-walk. Click or tap clear ground to walk. The route follows a visibility graph around the pool. A new tap, drag, keyboard motion, reset, preset change or loss of focus cancels the route. Reduced motion jumps directly to the validated endpoint. Run `node immersion/path.test.js` to check collision exclusions and detours. Keep the waypoints and exclusion zones in path.js aligned with changes to the geometry. The glazing only reflects the exterior from the garden side.
 
 V16 opens the bay between z=0 and z=2. Select Pavilion (3) and walk forward through the opening, or use Dining (5) for the view from inside. The indoor passage alongside the table connects both ends. Keep the planter positions shared between path.js and garden.js. The additional indoor light sources, foliage and woven surfaces are local to the walk.
+
+## V18 shared courtyard
+
+Both showroom.html and red-hill.html use the same Three.js scene. The former opens with a fitted perspective overview. The latter starts on the pool path. Changing modes does not reload assets. The showroom accepts the existing poolside, hearth and pavilion view links. During migration the previous design controls are available at showroom-legacy.html. Those older studies do not edit the shared courtyard.
+
+Run npm run verify:release from studio with Python Playwright and Chromium installed. CHROMIUM may point to an installed browser. Set CAPTURES to an existing temporary directory to inspect the showroom test views. Build output is staged under deploy before publishing to gh-pages.
+
+V18 uses a 20 by 24 metre conceptual base. The pool and building still use the walk's V17 geometry. The plan view is near-vertical perspective. Final dimensions, planting, orthographic inspection, design editing, engineering layers and a unified editable Blender source are later milestones. Do not use this study for construction.
