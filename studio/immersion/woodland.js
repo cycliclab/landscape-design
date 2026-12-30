@@ -66,8 +66,8 @@ export function woodland(batches){
  // Each blade follows a bent ribbon with a darker root and a tapered tip.
  const pos=[],colors=[]
  for(let j=0;j<90;j++){
-  const x=j<56?-4.42-random()*.54:random()*7.8-4.3
-  const z=j<56?random()*16-7.5:-7.35-random()*1.14
+  const x=j<56?-4.42-random()*.54:random()*7.1-4.05
+  const z=j<56?random()*16-7.5:-8.12-random()*.84
   const h=.34+random()*.64
   for(let i=0;i<54;i++){
    const a=random()*6.283,dx=Math.cos(a),dz=Math.sin(a),lean=random()
@@ -75,7 +75,7 @@ export function woodland(batches){
    const color=new T.Color([0x929252,0xa39a68,0x727b45,0x556239,0xc4aa72][i%5])
    function vertex(t,side){
     const r=.035+height*(.16*t+lean*t*t*.62),w=width*(1-t)*side
-    pos.push(x+dx*r+dz*w,height*(t-lean*t*t*.56)-.02,z+dz*r-dx*w)
+    pos.push(x+dx*r+dz*w,height*(t-lean*t*t*.56)-.155,z+dz*r-dx*w)
     const light=.18+t*.94
     colors.push(color.r*light,color.g*light,color.b*light)
    }

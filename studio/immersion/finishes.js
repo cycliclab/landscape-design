@@ -81,7 +81,7 @@ export function palette(){
  }
  function panel(x,y,z,w,h,d,m){
   const set=maps.get(m.name)
-  const relief=m.name==='sandstone'&&y===-.077
+  const relief=m.name==='sandstone'&&y<0&&Math.abs(y+h/2)<1e-6
   const geo=new T.BoxGeometry(w,h,d,relief?8:1,1,relief?8:1)
   const {position:p,uv,normal}=geo.attributes
   const sizes=[w,h,d],origin=[x,y,z]

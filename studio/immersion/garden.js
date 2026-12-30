@@ -1,3 +1,4 @@
+import {terrace,poolView,step,slab} from './terrace.js'
 import {quality} from './quality.js'
 import {engineering} from './engineering.js'
 import {variants} from './variants.js'
@@ -115,11 +116,7 @@ async function start(){
  site(scene,box,mat)
  phase=5
  const stones=[0xc3ad95,0xbfa990,0xb69f87,0xb7a28e].map(c=>mat(c,"sandstone"))
- for(let i=-5;i<5;i++)for(let j=-8;j<9;j++){
-  if(j>=-2&&j<8&&i>=-2&&i<2)continue
-  const cut=i===-3&&j>=-2&&j<8
-  box(i+(cut?.25:.5),-.077,j+.5,cut?.49:.991,.154,.991,stones[Math.floor(random()*4)])
- }
+ terrace((...dims)=>box(...dims,stones[Math.floor(random()*4)]))
  phase=3
  basin(buildPart)
  phase=8
@@ -168,18 +165,18 @@ async function start(){
  water.transparent=true;water.depthWrite=false
  // Timber pavilion, a screened dining room and stepped landing.
  phase=4
- box(6.7,.06,-1,6.15,.34,14,floor)
+ box(6.7,.0585,-1,6.15,.337,14,floor)
  box(6.6,3.29,-1,7.5,.26,14.7,charcoal)
  const seam=mat(0x444540,"powder")
  for(let i=0;i<19;i++)box(2.99+i*.4,3.439,-1,.032,.044,14.63,seam)
  for(const z of [-8.32,6.32])box(6.6,3.445,z,7.5,.052,.055,seam)
  box(6.6,3.12,-1,7.44,.09,14.55,wood)
- box(3.06,3.06,-1,.05,.045,14.2,warm)
- box(3.4,.07,-1,.53,.14,13.9,concrete)
- box(3.67,.174,-1,.28,.105,13.9,concrete)
- box(3.131,.105,-1,.012,.015,13.85,warm)
+ box(3.06,3.006,-1,.05,.024,14.2,warm)
+ box((step+slab)/2,-.0175,-1,slab-step,.265,14,concrete)
+ box(slab-.019,.171,-1,.038,.112,14,concrete)
+ box(step-.006,.096,-1,.012,.015,13.85,warm)
  // Recessed tracks, head and sill, timber fascia, sliding door pulls.
- for(const y of [.265,3.014])box(4.94,y,-1,.165,.072,6.06,charcoal)
+ for(const y of [.247,3.014])box(4.94,y,-1,.165,y<1?.020:.072,6.06,charcoal)
  for(const z of [-3,-1,-.09]){
   box(4.91,1.64,z,.082,2.75,.043,bronze)
   box(4.825,1.32,z,.032,.64,.032,charcoal)
@@ -211,11 +208,11 @@ async function start(){
  }
  const cloth=mat(0xbeb196,'linen')
  phase=8
- box(7,.245,-1,3.47,.012,4.98,cloth)
+ box(7,.244,-1,3.47,.014,4.98,cloth)
  for(const x of [5.36,8.64])box(x,.253,-1,.024,.005,4.84,bronze)
  for(const z of [-3.4,1.4])box(7,.253,z,3.3,.005,.024,bronze)
  for(const [x,z] of [[7.97,3.96]]){
-  place(1,x,.24,z,.81)
+  place(1,x,.237,z,.81)
   place(2,x,.86,z,1.16,z)
  }
 
@@ -224,10 +221,10 @@ async function start(){
  box(8.67,.46,-1,.41,.43,5.29,bronze)
  for(const y of [1.69,2.19])box(8.56,y,-1,.017,.012,5.2,warm)
  const ceramic=mat(0xc5bcaa,"ceramic")
- box(7,1.044,-1,.31,.006,3.95,cloth)
+ box(7,0.998,-1,.31,.006,3.95,cloth)
  const vase=mat(0x35534b,"ceramic")
  for(const z of [-1.88,-.14]){
-  add(new T.Mesh(new T.CylinderGeometry(.075,.106,.22,24),vase),7,1.157,z)
+  add(new T.Mesh(new T.CylinderGeometry(.075,.106,.22,24),vase),7,1.111,z)
   // Small sprays of rounded, alternating eucalyptus leaves.
   const sprig=new T.MeshLambertMaterial({color:0x506e48,side:T.DoubleSide})
   batches.set(sprig,[])
@@ -236,7 +233,7 @@ async function start(){
    const v=V(.46*Math.cos(a),1,.46*Math.sin(a)).normalize()
    const stalk=new T.CylinderGeometry(.002,.004,len,5)
    stalk.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),v))
-   const root=V(7,1.25,z)
+   const root=V(7,1.204,z)
    batches.get(sprig).push(stalk.translate(...root.clone().addScaledVector(v,len/2).toArray()))
    for(let n=1;n<=6;n++){
     const leaf=new T.CircleGeometry(.029,10).scale(1.45,1,1)
@@ -249,13 +246,13 @@ async function start(){
  const smoke=new T.MeshPhongMaterial({color:0xc2dfdb,transparent:true,opacity:.41,shininess:90})
 
  for(const z of [-2.4,-1.5,-.6,.3])for(const x of [6.6,7.4]){
-  add(new T.Mesh(new T.CylinderGeometry(.044,.034,.124,16),smoke),x+(7-x)*.31,1.105,z-.18)
-  for(const dz of [-.19,.19])box(x,1.047,z+dz,.205,.009,.016,bronze)
-  add(new T.Mesh(new T.CylinderGeometry(.155,.111,.023,24),ceramic),x,1.055,z)
+  add(new T.Mesh(new T.CylinderGeometry(.044,.034,.124,16),smoke),x+(7-x)*.31,1.057,z-.18)
+  for(const dz of [-.19,.19])box(x,0.9995,z+dz,.205,.009,.016,bronze)
+  add(new T.Mesh(new T.CylinderGeometry(.155,.111,.023,24),ceramic),x,1.0065,z)
  }
  for(let i=0;i<12;i++){
   const h=.14+.11*Math.cos(i*4)**2
-  add(new T.Mesh(new T.CylinderGeometry(.052,.09,h,16),i%2?concrete:ceramic),8.67,(i%2?1.76:.70)+h/2,-3.25+i*.4)
+  add(new T.Mesh(new T.CylinderGeometry(.052,.09,h,16),i%2?concrete:ceramic),8.67,(i%2?1.7525:.6925)+h/2,-3.25+i*.4)
  }
  phase=4
  for(let z=-8;z<6;z+=.18)box(6.6,3.048,z,7.3,.06,.08,wood)
@@ -270,15 +267,15 @@ async function start(){
  for(let z of [-6,-4,2,4])for(let i=0;i<12;i++)box(4.98,1.6,z+.16*i,.2,2.9,.1,wood)
  contacts.push(new T.PlaneGeometry(2.93,5.2).rotateX(-Math.PI/2).translate(7,.258,-1))
  phase=8
- box(7,1,-1,1.35,.08,4,wood)
- for(let x of [6.48,7.52])for(let z of [-2.7,.7])box(x,.6,z,.09,.78,.09,bronze)
+ box(7,.955,-1,1.35,.08,4,wood)
+ for(let x of [6.48,7.52])for(let z of [-2.7,.7])box(x,.583,z,.09,.664,.09,bronze)
  for(let x of [6,8])for(let z of [-2.4,-1.5,-.6,.3]){
   furniture='chair-'+x+'-'+z
   contacts.push(new T.PlaneGeometry(.94,.96).rotateX(-Math.PI/2).translate(x,.259,z))
   for(const dx of [-.19,.19])for(const dz of [-.19,.19])
-   box(x+dx,.475,z+dz,.042,.48,.042,bronze)
+   box(x+dx,.46625,z+dz,.042,.4305,.042,bronze)
   box(x,.709,z,.48,.055,.52,wood)
-  box(x,.775,z,.48,.08,.52,concrete)
+  box(x,.7685,z,.48,.064,.52,concrete)
   for(const dz of [-.21,.21])box(x+(x-7)*.2,.94,z+dz,.035,.46,.035,bronze)
   box(x+(x-7)*.2,1.114,z,.058,.185,.52,wood)
  }
@@ -289,9 +286,9 @@ async function start(){
   add(new T.Mesh(new T.CylinderGeometry(.14,.31,.29,32),lamp),7,2.31,z)
  }
  // Garden assets use one draw call per model, including all repeated plants.
- place(0,0,-.045,-4.8,1.05,-2.62)
+ place(0,0,0,-4.8,1.05,-2.62)
  for(let z of planterZ){
-  place(1,4,.23,z,.72);place(2,4,.78,z,.83,z)
+  place(1,4,.237,z,.72);place(2,4,.78,z,.83,z)
  }
  for(let z of [-6,-1,3,7])place(3,-3.4,0,z,.64)
  for(let z of [-6.5,6.6])place(3,2.75,0,z,.64)
@@ -435,7 +432,7 @@ function controls(renderer,scene,cam,environment,catalog,display,animate){
   tools.append(b)
  }
  const views=[
-  [t('Pool','泳池'),1.87,1.64,8.6,.15,1,-4.7],
+  [t('Pool','泳池'),...poolView],
   [t('Fire bowl','火盆'),-.68,1.54,-2.35,.2,.72,-4.9],
   [t('Pavilion','木亭'),2.44,1.60,1.02,6.88,1.29,1.50],
   [t('Garden','花园'),-3,1.62,-3.4,1.4,1,2.7],
@@ -465,7 +462,7 @@ function controls(renderer,scene,cam,environment,catalog,display,animate){
  }
  function resize(){
   previous=""
-  cam.aspect=innerWidth/innerHeight;cam.fov=board?31:(cam.aspect<.9?79:63)+zoom
+  cam.aspect=innerWidth/innerHeight;cam.fov=board?31:(cam.aspect<.9?79:current===0?54:63)+zoom
   cam.updateProjectionMatrix();rig.resize();if(board)fit(angle,true)
   display.apply()
  }
@@ -510,8 +507,8 @@ function controls(renderer,scene,cam,environment,catalog,display,animate){
   if(ray.ray.direction.y>=0)return
   const hit=V(0,0,0)
   ray.ray.intersectPlane(new T.Plane(V(0,1,0),0),hit)
-  if(hit.x>3.13&&Math.abs(hit.z+1)<7){
-   ray.ray.intersectPlane(new T.Plane(V(0,1,0),hit.x>3.58?-.24:-.14),hit)
+  if(hit.x>step&&Math.abs(hit.z+1)<7){
+   ray.ray.intersectPlane(new T.Plane(V(0,1,0),hit.x>slab?-.237:-.115),hit)
   }
   const p=cam.position,d=Math.hypot(hit.x-p.x,hit.z-p.z)
   if(d<.12||d>18)return
@@ -549,7 +546,7 @@ function controls(renderer,scene,cam,environment,catalog,display,animate){
   }
   if(walking){
    const {x,y,z}=cam.position
-   const height=1.6+.23*T.MathUtils.smoothstep(x,3.04,3.79)*T.MathUtils.smoothstep(7.2-Math.abs(z+1),0,.48)
+   const height=1.6+.237*T.MathUtils.smoothstep(x,step-.05,slab+.095)*T.MathUtils.smoothstep(7.2-Math.abs(z+1),0,.48)
    const settled=Math.abs(height-y)<.001
    cam.position.y=reduced||settled?height:T.MathUtils.damp(y,height,13,dt)
    walking=!settled&&!reduced

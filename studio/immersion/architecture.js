@@ -28,8 +28,8 @@ export function rooms(box){
  // A sliding oak door, recessed jambs and full height shelving.
  for(const x of [5.29,6.32])store('metal',x,1.39,-5.93,.055,2.32,.17)
  store('metal',5.805,2.54,-5.94,1.12,.08,.18)
- store('oak',5.18,1.396,-6.056,1.03,2.31,.06)
- store('metal',5.63,1.31,-6.001,.027,.51,.04)
+ store('oak',6.895,1.396,-6.066,1.03,2.31,.06)
+ store('metal',6.445,1.31,-6.016,.027,.51,.04)
  for(let j=0;j<5;j++)store('oak',7,.48+j*.48,-7.61,3.71,.048,.45)
  for(const x of [5.14,6.35,7.65,8.86])store('metal',x,1.45,-7.61,.04,2.43,.47)
  for(let j=0;j<8;j++)store(j%2?'linen':'slate',5.46+(j%4)*.91,.68+Math.floor(j/4)*.48,-7.6,.54,.34,.36)
@@ -43,10 +43,10 @@ export function rooms(box){
  }
  for(const x of [5.27,7.53])seat('linen',x,.689,4.25,.16,.65,.88)
  family='coffee'
- seat('wood',6.35,.423,2.965,.97,.37,.44)
+ seat('wood',6.35,.4205,2.965,.97,.367,.44)
  seat('stone',6.35,.63,2.965,1.19,.052,.6)
- seat('sage',6.21,.673,2.95,.32,.03,.225)
- seat('linen',6.23,.699,2.95,.27,.023,.19)
+ seat('sage',6.21,.671,2.95,.32,.03,.225)
+ seat('linen',6.23,.6975,2.95,.27,.023,.19)
  family=''
  for(const y of [1.75,2.23])seat('oak',6.73,y,4.692,2.72,.05,.25)
  for(let j=0;j<15;j++)seat(['slate','sage','linen','wood'][j%4],5.51+j*.059,1.911,4.69,.053,.266,.169)

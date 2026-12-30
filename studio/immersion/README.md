@@ -100,3 +100,11 @@ Camera changes bypass the idle interval. Hidden documents skip drawing. Still, r
 Build the model with the capture, architecture, lighting and export commands above. Blender custom properties and exported GLB node extras contain red_hill_id and one-based red_hill_layer. Match panel-1 through panel-1071 to the default engineering schedule. Multiple bark meshes belong to Tree-0. In Blender enable the monitor icon on “Concept only - foundations and services” to inspect the 33 schematic additions. They are excluded from the presentation GLB. The static files capture the default layout. Web-only controls, ambient effects and user edits stay in the viewer. For a customised layout keep the design JSON alongside the HTML.
 
 After building run `node immersion/quality.test.mjs` and `CAPTURES=/tmp/red-hill python immersion/test_delivery.py` to exercise all levels and save the 18 views. The screenshot test uses reduced motion. It does not benchmark a physical GPU.
+
+## V27 reference alignment
+
+The opening walk view follows the left pool edge toward the fire bowl, with the pavilion on the right as in assets/gardens/red-hill/red-hill.webp. This is a visual alignment to the concept image. No measured camera intrinsics or survey coordinates are available.
+
+The original 130 paving IDs follow the same iteration order. The new layout trims the sandstone at the pool coping, planting bed, drainage channel and pavilion step. This changes the default sum of paved and boarded top faces from 211.99 to 163.39 square metres. The pool opening stays at 45 square metres. Re-export earlier schedules after loading saved designs.
+
+Run `node immersion/terrace.test.mjs` to check clearances, seating-side routes and the storage doorway. Use `PREVIEW=/tmp/pool.jpg python immersion/test.py` after a release build for the opening dusk view.
