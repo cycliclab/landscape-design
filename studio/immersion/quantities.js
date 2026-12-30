@@ -1,3 +1,4 @@
+import {detailNames} from './joinery.js'
 import {poolSpec} from './pool.js'
 
 // Engineering-only proxies never enter collision geometry or the numbered panel list.
@@ -37,13 +38,14 @@ export function quantities({schedule,current}){
 }
 export const area=p=>p.layer===5||p.id==='water'?p.w*p.d:0
 export function csv(rows,layers,t){
- const head=t('Concept only,Layer,ID,Material,Colour,X m,Y m,Z m,Width m,Height m,Depth m,Top area m²,Run m,Diameter m',
- '仅供概念参考,图层,编号,材质或类型,颜色,X 米,Y 米,Z 米,宽 米,高 米,深 米,铺装或水面投影 ㎡,管长 米,管径 米')
+ const head=t('Concept only,Layer,ID,Material,Colour,X m,Y m,Z m,Width m,Height m,Depth m,Top area m²,Run m,Diameter m,Component,Edge radius mm',
+ '仅供概念参考,图层,编号,材质或类型,颜色,X 米,Y 米,Z 米,宽 米,高 米,深 米,铺装或水面投影 ㎡,管长 米,管径 米,构件,圆角半径 毫米')
  const source={concept:t('Indicative','补充示意'),proxy:t('Proxy','简化示意')}
  return '\ufeff'+[head,...rows.map(p=>{
   const dims=[p.w,p.h,p.d]
   return [source[p.source]||t('Model','模型'),layers[p.layer],p.id,p.finish,p.color,
    ...[p.x,p.y,p.z,...dims].map( (v,i)=>p.id==='water'&&i===4?'':v.toFixed(4)),area(p)?area(p).toFixed(6):'',
-   dims[p.axis],p.axis==null?'':dims[(p.axis+1)%3]].join(',')
+   dims[p.axis],p.axis==null?'':dims[(p.axis+1)%3],detailNames[p.group]?t(p.group,detailNames[p.group]):p.group||'',
+   p.radius?(p.radius*1000).toFixed(2):''].join(',')
  })].join('\r\n')
 }

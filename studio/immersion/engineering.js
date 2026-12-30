@@ -1,10 +1,11 @@
+import {detailNames} from './joinery.js'
 import * as T from 'three'
 import {quantities,area,csv} from './quantities.js'
 
 const $=id=>document.getElementById(id)
 const axes=['x','y','z']
 const vec=()=>new T.Vector3()
-const labels={oak:'木板',sandstone:'砂岩',powder:'喷涂金属',brushed:'拉丝金属',soil:'土层',concrete:'混凝土',linen:'织物',basalt:'玄武岩',ceramic:'瓷砖',water:'水面',glass:'玻璃',filter:'过滤设备',drain:'排水管',return:'循环管',conduit:'电线管',Tree:'树干组',Grass:'草丛组',Bollard:'庭院灯',Boulder:'景石',Lounge:'躺椅',Planter:'花盆',Pendant:'吊灯'}
+const labels={...detailNames,oak:'木板',sandstone:'砂岩',powder:'喷涂金属',brushed:'拉丝金属',soil:'土层',concrete:'混凝土',linen:'织物',basalt:'玄武岩',ceramic:'瓷砖',water:'水面',glass:'玻璃',filter:'过滤设备',drain:'排水管',return:'循环管',conduit:'电线管',Tree:'树干组',Grass:'草丛组',Bollard:'庭院灯',Boulder:'景石',Lounge:'躺椅',Planter:'花盆',Pendant:'吊灯'}
 
 export function engineering({catalog,inspection,renderer,scene,t,rig,editor}){
  const open=$('engineOpen'),panel=$('engineering')
@@ -73,7 +74,7 @@ export function engineering({catalog,inspection,renderer,scene,t,rig,editor}){
   selected=p
   for(const id of ['focus25','hide25','solo25'])$(id).disabled=!p
   if(p){inspection.mark.visible=true;inspection.mark.box.copy(p.bounds)}
-  $('select25').textContent=p?[p.id,t(p.finish,labels[p.finish]||p.finish),p.source?t('indicative','示意'):'',p.id==='water'?area(p)+' m²':p.axis==null?[p.w,p.h,p.d].map(v=>Math.round(v*1000)).join(' × ')+' mm':'Ø '+Math.round(Math.min(p.w,p.h,p.d)*1000)+' mm · '+Math.max(p.w,p.h,p.d).toFixed(2)+' m'].filter(Boolean).join(' · '):t('Select a part for original dimensions','点选构件查看原始尺寸（宽 × 高 × 深）')
+  $('select25').textContent=p?[p.id,detailNames[p.group]?t(p.group,detailNames[p.group]):null,t(p.finish,labels[p.finish]||p.finish),p.source?t('indicative','示意'):'',p.id==='water'?area(p)+' m²':p.axis==null?[p.w,p.h,p.d].map(v=>Math.round(v*1000)).join(' × ')+' mm':'Ø '+Math.round(Math.min(p.w,p.h,p.d)*1000)+' mm · '+Math.max(p.w,p.h,p.d).toFixed(2)+' m'].filter(Boolean).join(' · '):t('Select a part for original dimensions','点选构件查看原始尺寸（宽 × 高 × 深）')
  }
  function refresh(){
   pick(null)

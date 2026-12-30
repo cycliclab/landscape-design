@@ -7,7 +7,7 @@ const source="import {quantities} from './quantities.js'\n"+read('immersion/gard
   const points=Array.from(geo.attributes.position.array),uv=Array.from(geo.attributes.uv.array)
   const quads=[],idx=geo.index.array
   for(let j=0;j<idx.length;j+=6)quads.push(idx[j],idx[j+1],idx[j+4],idx[j+2])
-  window.parts.push({id:schedule.at(-1).id,layer:schedule.at(-1).layer,x,y,z,w,h,d,points,uv,quads,finish:m.name,group:group||'Structure',color:m.color.getHexString()})
+  window.parts.push({radius,id:schedule.at(-1).id,layer:schedule.at(-1).layer,x,y,z,w,h,d,points,uv,quads,finish:m.name,group:group||'Structure',color:m.color.getHexString()})
   if(!batches.has(m))batches.set(m,[])`)
  .replace('const plants=planting(scene,grove.crowns)',`
   const plants=planting(scene,grove.crowns)

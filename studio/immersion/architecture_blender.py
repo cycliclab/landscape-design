@@ -103,9 +103,11 @@ def block(i,p,alpha=1):
     o.location=(p['x'],-p['z'],p['y'])
     group(p['group']).objects.link(o)
     o.data.materials.append(finish(p,alpha))
-    if min(w,d,h)>.009:
+    if p.get('radius') or min(w,d,h)>.009:
         bevel=o.modifiers.new('Edge radius','BEVEL')
-        bevel.width=min(.007,min(w,d,h)*.16);bevel.segments=2
+        bevel.width=p.get('radius') or min(.007,min(w,d,h)*.16)
+        bevel.segments=4 if bevel.width>.014 else 2
+        bevel.harden_normals=True
 for i,p in enumerate(data['parts']):block(i,p)
 block(1,dict(id='water',layer=3,group='Water',x=-.25,y=-.052,z=3,w=4.5,h=.008,d=10,color='419ca6'),.48)
 block(1,dict(id='glass',layer=4,group='Glass',x=4.925,y=1.64,z=-2,w=.012,h=2.72,d=3.96,color='87a9b1'),.22)

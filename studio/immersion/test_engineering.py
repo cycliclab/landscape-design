@@ -33,7 +33,12 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         return records
     click('engineOpen','explode25')
     shot('exploded')
-    original=quantities('Red-Hill-V25')
+    original=quantities('Red-Hill-V28')
+    assert len(original)==1575
+    assert original['panel-1072'][14]=='玻璃压条'
+    assert original['panel-1294'][14]=='沙发底座'
+    assert any(float(row[15] or 0)>50 for row in original.values())
+
     click('below25')
     shot('below')
     assert '≤' in p.inner_text('#depth25')

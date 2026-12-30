@@ -108,3 +108,11 @@ The opening walk view follows the left pool edge toward the fire bowl, with the 
 The original 130 paving IDs follow the same iteration order. The new layout trims the sandstone at the pool coping, planting bed, drainage channel and pavilion step. This changes the default sum of paved and boarded top faces from 211.99 to 163.39 square metres. The pool opening stays at 45 square metres. Re-export earlier schedules after loading saved designs.
 
 Run `node immersion/terrace.test.mjs` to check clearances, seating-side routes and the storage doorway. Use `PREVIEW=/tmp/pool.jpg python immersion/test.py` after a release build for the opening dusk view.
+
+## V28 pavilion details
+
+The original 1,071 panel IDs retain their sequence. joinery.js appends 223 pieces for the glazed facade, sliding door hardware, post and eave junctions, kitchen and furniture. The previous single stone worktop ID now identifies the back strip around the sink. Existing finish overrides apply to their original IDs only. The new worktop strips can be selected separately. Chair stretchers and the sofa plinth follow their parent furniture offsets. Door hardware is static.
+
+The visible web mesh uses rounded edges within the measured outer bounds. Soft upholstery has a wider radius than metal or timber. The engineering view still uses rectangular envelopes. CSV columns 15 and 16 give component group and nominal web edge radius in mm. A blank radius indicates no specified web roundover. Blender captures the base quads and applies editable bevels, with a small fallback bevel on other thick parts. The GLB includes evaluated geometry.
+
+Run `node immersion/joinery.test.mjs` for passage, sink, moving subassemblies and edge checks. Run `python immersion/test_engineering.py` after building and `python immersion/check_materials.py model.glb --delivery` after Blender export. The default CSV includes 1,575 rows, of which 1,294 are numbered panels. All dimensions are illustrative.

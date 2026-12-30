@@ -1,6 +1,7 @@
+import {detailNames} from './joinery.js'
 import * as T from 'three'
 const $=s=>document.querySelector(s)
-const labels={Roof:'屋顶',Kitchen:'厨房',Lounge:'休息区',Store:'储物间',Pool:'泳池',Water:'水面',Glass:'玻璃',
+const labels={...detailNames,Roof:'屋顶',Kitchen:'厨房',Lounge:'休息区',Store:'储物间',Pool:'泳池',Water:'水面',Glass:'玻璃',
  oak:'木板',sandstone:'砂岩',powder:'金属板',brushed:'金属件',soil:'地块',concrete:'混凝土',linen:'织物',
  Planter:'花盆',Lomandra:'丛生草',Bollard:'庭院灯',Boulder:'景石',Eucalyptus:'桉树',Correa:'澳洲倒挂金钟',
  Westringia:'澳洲迷迭香',Dianella:'蓝亚麻百合',Anigozanthos:'袋鼠爪花',Structure:'构件',Tree:'树干',Grass:'草丛'}

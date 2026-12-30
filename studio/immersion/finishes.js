@@ -1,3 +1,4 @@
+import {roundedBox} from './edges.js'
 import * as T from 'three'
 
 // Repeat length in metres, mean roughness, metal fraction, relief gain.
@@ -79,15 +80,15 @@ export function palette(){
   m.name=name
   return m
  }
- function panel(x,y,z,w,h,d,m){
+ function panel(x,y,z,w,h,d,m,radius=0){
   const set=maps.get(m.name)
   const relief=m.name==='sandstone'&&y<0&&Math.abs(y+h/2)<1e-6
-  const geo=new T.BoxGeometry(w,h,d,relief?8:1,1,relief?8:1)
+  const geo=radius?roundedBox(w,h,d,radius):new T.BoxGeometry(w,h,d,relief?8:1,1,relief?8:1)
   const {position:p,uv,normal}=geo.attributes
   const sizes=[w,h,d],origin=[x,y,z]
   const shift=(x*1.93+y*3.17+z*1.37)%1
   for(let i=0;i<p.count;i++){
-   const a=normal.getX(i)?0:normal.getY(i)?1:2
+   const a=radius?Math.floor(i*3/p.count):normal.getX(i)?0:normal.getY(i)?1:2
    let u=(a+1)%3,v=(a+2)%3
    if(sizes[v]>sizes[u])[u,v]=[v,u]
    const xyz=[p.getX(i),p.getY(i),p.getZ(i)],scale=set?.scale||1

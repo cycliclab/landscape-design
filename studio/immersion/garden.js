@@ -1,3 +1,5 @@
+import {joinery} from './joinery.js'
+import {edgeRadius} from './edges.js'
 import {terrace,poolView,step,slab} from './terrace.js'
 import {quality} from './quality.js'
 import {engineering} from './engineering.js'
@@ -89,7 +91,7 @@ async function start(){
  lamp.map=lantern()
  const boxes=[]
  const batches=new Map(),roofMaterials=new Map(),roofParts=[]
- const finishes={dark:charcoal,oak:wood,wood,metal:bronze,warm,stone:concrete,
+ const finishes={hob:mat(0x18201f,"ceramic"),dark:charcoal,oak:wood,wood,metal:bronze,warm,stone:concrete,
   steel:mat(0xbfc1be,"brushed"),sage:mat(0x596543,"linen"),linen:mat(0xd4c2a4,"linen"),
   slate:mat(0x364349,"basalt"),tile:mat(0x568b91,"ceramic")}
  function buildPart(x,y,z,w,h,d,finish,group,family){
@@ -101,13 +103,14 @@ async function start(){
   boxes.push([x,y,z,w,h,d])
   if(!group&&y>=3.04)group='Roof'
   const layer=m===warm?7:m===floor?1:phase===0&&y>-.15?(y<0&&m.name==='sandstone'?5:1):phase
-  schedule.push({id:'panel-'+boxes.length,layer,x,y,z,w,h,d,family,finish:m===warm?'LED':m.name||'concrete',color:'#'+m.color.getHexString()})
-  if(group==='Roof'){
+  const radius=edgeRadius(layer,m.name,w,h,d)
+  schedule.push({group,radius,id:'panel-'+boxes.length,layer,x,y,z,w,h,d,family,finish:m===warm?'LED':m.name||'concrete',color:'#'+m.color.getHexString()})
+  if(group==='Roof'||group==='Eaves'){
    if(!roofMaterials.has(m))roofMaterials.set(m,m.clone())
    m=roofMaterials.get(m)
   }
   if(!batches.has(m))batches.set(m,[])
-  const geometry=panel(x,y,z,w,h,d,m).translate(x,y,z)
+  const geometry=panel(x,y,z,w,h,d,m,radius).translate(x,y,z)
   geometry.userData={id:'panel-'+boxes.length,family}
   geometry.name=group||m.name||'Structure'
   batches.get(m).push(geometry)
@@ -176,9 +179,9 @@ async function start(){
  box(slab-.019,.171,-1,.038,.112,14,concrete)
  box(step-.006,.096,-1,.012,.015,13.85,warm)
  // Recessed tracks, head and sill, timber fascia, sliding door pulls.
- for(const y of [.247,3.014])box(4.94,y,-1,.165,y<1?.020:.072,6.06,charcoal)
+ for(const y of [.247,3.014])box(4.94,y,-2,.165,y<1?.020:.072,3.98,charcoal)
  for(const z of [-3,-1,-.09]){
-  box(4.91,1.64,z,.082,2.75,.043,bronze)
+  box(4.91,1.6175,z,.082,2.721,.043,bronze)
   box(4.825,1.32,z,.032,.64,.032,charcoal)
   for(const y of [1.04,1.60])box(4.86,y,z,.08,.025,.026,charcoal)
  }
@@ -275,7 +278,7 @@ async function start(){
   for(const dx of [-.19,.19])for(const dz of [-.19,.19])
    box(x+dx,.46625,z+dz,.042,.4305,.042,bronze)
   box(x,.709,z,.48,.055,.52,wood)
-  box(x,.7685,z,.48,.064,.52,concrete)
+  box(x,.7685,z,.48,.064,.52,finishes.linen)
   for(const dz of [-.21,.21])box(x+(x-7)*.2,.94,z+dz,.035,.46,.035,bronze)
   box(x+(x-7)*.2,1.114,z,.058,.185,.52,wood)
  }
@@ -285,6 +288,11 @@ async function start(){
   box(7,2.75,z,.02,.8,.02,bronze)
   add(new T.Mesh(new T.CylinderGeometry(.14,.31,.29,32),lamp),7,2.31,z)
  }
+ // Append V28 joinery after the last V27 pendant.
+ joinery((group,finish,x,y,z,w,h,d,family='')=>{
+  phase=['Sink','Tap','Hob','Cabinet','Oven','Chair','Table','Shelf','Sofa'].includes(group)?8:4
+  box(x,y,z,w,h,d,finishes[finish],group,family)
+ })
  // Garden assets use one draw call per model, including all repeated plants.
  place(0,0,0,-4.8,1.05,-2.62)
  for(let z of planterZ){
