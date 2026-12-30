@@ -108,7 +108,9 @@ export function inspect(scene,renderer,canvas,rig,t){
   camera.updateMatrixWorld()
   ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera)
   const objects=scene.children.filter(o=>o.visible&&o.isMesh&&(o.userData.ranges||o.isInstancedMesh||o.name||!o.material.transparent))
-  const hit=ray.intersectObjects(objects,false)[0]
+  const hits=ray.intersectObjects(objects,false)
+  if(api.enginePick)return api.enginePick(hits)
+  const hit=hits[0]
   const part=hit?component(hit):null
   if(part)part.title=t(part.label,labels[part.label]||'构件')
   show(part)
@@ -134,7 +136,7 @@ export function inspect(scene,renderer,canvas,rig,t){
   if(selection)focus.onclick();else fit()
  })
  addEventListener('keydown',e=>{
-  if(!orbit.enabled||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('#climate,#designer'))return
+  if(api.enginePick||!orbit.enabled||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('#climate,#designer'))return
   if(e.key==='Escape'){rig.stop();show(null)}
   if(e.repeat)return
   if(e.key.toLowerCase()==='f')focus.onclick()

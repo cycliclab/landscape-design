@@ -1,3 +1,4 @@
+import {engineering} from './engineering.js'
 import {variants} from './variants.js'
 import {designer} from './designer.js'
 import {inspect,ranges} from './inspect.js'
@@ -91,10 +92,13 @@ async function start(){
  function buildPart(x,y,z,w,h,d,finish,group,family){
   box(x,y,z,w,h,d,finishes[finish],group,family)
  }
- let furniture=''
+ const schedule=[]
+ let phase=0,furniture=''
  function box(x,y,z,w,h,d,m,group='',family=furniture){
   boxes.push([x,y,z,w,h,d])
   if(!group&&y>=3.04)group='Roof'
+  const layer=m===warm?7:m===floor?1:phase===0&&y>-.15?(y<0&&m.name==='sandstone'?5:1):phase
+  schedule.push({id:'panel-'+boxes.length,layer,x,y,z,w,h,d,family,finish:m===warm?'LED':m.name||'concrete',color:'#'+m.color.getHexString()})
   if(group==='Roof'){
    if(!roofMaterials.has(m))roofMaterials.set(m,m.clone())
    m=roofMaterials.get(m)
@@ -107,14 +111,18 @@ async function start(){
  }
  // Ground plane is y=0.
  site(scene,box,mat)
+ phase=5
  const stones=[0xc3ad95,0xbfa990,0xb69f87,0xb7a28e].map(c=>mat(c,"sandstone"))
  for(let i=-5;i<5;i++)for(let j=-8;j<9;j++){
   if(j>=-2&&j<8&&i>=-2&&i<2)continue
   const cut=i===-3&&j>=-2&&j<8
   box(i+(cut?.25:.5),-.077,j+.5,cut?.49:.991,.154,.991,stones[Math.floor(random()*4)])
  }
+ phase=3
  basin(buildPart)
+ phase=8
  rooms(buildPart)
+ phase=2
  box(3.035,.002,-1,.093,.006,13.98,charcoal)
  for(let i=0;i<4;i++)box(3.002+.022*i,.007,-1,.009,.008,13.98,bronze)
  for(let i=0;i<28;i++)box(3.035,.011,-7.75+.5*i,.09,.008,.009,bronze)
@@ -157,6 +165,7 @@ async function start(){
  const water=pool.material
  water.transparent=true;water.depthWrite=false
  // Timber pavilion, a screened dining room and stepped landing.
+ phase=4
  box(6.7,.06,-1,6.15,.34,14,floor)
  box(6.6,3.29,-1,7.5,.26,14.7,charcoal)
  const seam=mat(0x444540,"powder")
@@ -177,6 +186,7 @@ async function start(){
  box(2.835,3.265,-1,.056,.14,14.72,wood)
  box(2.82,3.386,-1,.075,.065,14.76,charcoal)
  // Long oak boards with grain along each plank.
+ phase=5
  const oak=[0x986443,0x93603d,0xa77452,0xa26d49].map(c=>mat(c,"oak"))
  for(let j=0;j<70;j++)for(let k=0;k<2;k++){
   const split=6.1+(j*7%11)*.12
@@ -186,6 +196,7 @@ async function start(){
  // Side walls and low storage flank the dining room.
  const plaster=mat(0xe0d2bc)
  // Storage opening spans x=5.29 to 6.32.
+ phase=4
  box(7.68,1.63,-5.95,2.72,2.86,.14,plaster)
  box(5.135,1.63,-5.95,.31,2.86,.14,plaster)
  box(5.805,2.81,-5.95,1.03,.5,.14,plaster)
@@ -197,6 +208,7 @@ async function start(){
   for(let i=0;i<9;i++)box(5.22+i*.135,1.6,z-Math.sign(z)*.105,.07,2.82,.08,wood)
  }
  const cloth=mat(0xbeb196,'linen')
+ phase=8
  box(7,.245,-1,3.47,.012,4.98,cloth)
  for(const x of [5.36,8.64])box(x,.253,-1,.024,.005,4.84,bronze)
  for(const z of [-3.4,1.4])box(7,.253,z,3.3,.005,.024,bronze)
@@ -243,6 +255,7 @@ async function start(){
   const h=.14+.11*Math.cos(i*4)**2
   add(new T.Mesh(new T.CylinderGeometry(.052,.09,h,16),i%2?concrete:ceramic),8.67,(i%2?1.76:.70)+h/2,-3.25+i*.4)
  }
+ phase=4
  for(let z=-8;z<6;z+=.18)box(6.6,3.048,z,7.3,.06,.08,wood)
  for(let z=-8;z<=6;z+=2)box(4.95,1.62,z,.12,3,.12,charcoal)
  for(let z=-8;z<6;z+=.17)box(9,1.6,z,.19,2.94,.154,wood)
@@ -254,6 +267,7 @@ async function start(){
  for(let i=0;i<90;i++)box(9.2,1.62,-7.93+i*.156,.08,3,.125,wood)
  for(let z of [-6,-4,2,4])for(let i=0;i<12;i++)box(4.98,1.6,z+.16*i,.2,2.9,.1,wood)
  contacts.push(new T.PlaneGeometry(2.93,5.2).rotateX(-Math.PI/2).translate(7,.258,-1))
+ phase=8
  box(7,1,-1,1.35,.08,4,wood)
  for(let x of [6.48,7.52])for(let z of [-2.7,.7])box(x,.6,z,.09,.78,.09,bronze)
  for(let x of [6,8])for(let z of [-2.4,-1.5,-.6,.3]){
@@ -267,6 +281,7 @@ async function start(){
   box(x+(x-7)*.2,1.114,z,.058,.185,.52,wood)
  }
  furniture=''
+ phase=7
  for(let z of [-2.4,-1,.4]){
   box(7,2.75,z,.02,.8,.02,bronze)
   add(new T.Mesh(new T.CylinderGeometry(.14,.31,.29,32),lamp),7,2.31,z)
@@ -367,6 +382,7 @@ async function start(){
  setRoof(true)
  roof.onclick=()=>setRoof(!roofParts[0].visible)
  const catalog=variants(scene,mat,maps,roofParts)
+ catalog.schedule=schedule
  controls(renderer,scene,cam,environment,catalog,(sec,changed,board)=>{
   catalog.update()
   if(changed)revision++
@@ -393,13 +409,14 @@ function controls(renderer,scene,cam,environment,catalog,animate){
  const {orbit,fit,zoom:scale}=rig
  const inspection=inspect(scene,renderer,canvas,rig,t)
  const editor=designer({catalog,inspection,renderer,t,rig})
+ const engineeringView=engineering({catalog,inspection,renderer,scene,t,rig,editor})
  environment.setView(()=>orbit.object,inspection.mark)
  const mode=$('#mode'),tools=$('#survey')
  let board=false,angle='iso'
  const hint=$('#hint'),walkHint=hint.textContent
  function switchMode(){
   if(board&&$('#roof').getAttribute('aria-pressed')==='true')$('#roof').click()
-  if(board){editor.close();inspection.reset()}
+  if(board){engineeringView.close();editor.close();inspection.reset()}
   board=!board;orbit.enabled=board
   document.body.classList.toggle('board',board)
   mode.textContent=board?t('Walk →','进入漫游 →'):t('Overview','整体沙盘')
@@ -469,7 +486,7 @@ function controls(renderer,scene,cam,environment,catalog,animate){
  }
  const keyOf=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
  addEventListener('keydown',e=>{
-  if(e.target.closest?.('#climate,#designer'))return
+  if(e.target.closest?.('#climate,#designer,#engineering'))return
   if(board&&/^[1-7]$/.test(e.key)){current=Number(e.key)-1;switchMode();return}
   if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
   if(e.metaKey||e.ctrlKey||e.altKey)return

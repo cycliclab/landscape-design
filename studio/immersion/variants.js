@@ -62,7 +62,9 @@ export function variants(scene,finish,maps,roofParts){
   scene.add(item);overlays.push({item,source})
   undo.push(()=>{scene.remove(item);item.dispose()})
  }
+ let current
  function render(plan){
+  current=plan
   layoutBounds(plan.offsets)
   while(undo.length)undo.pop()()
   overlays.length=0
@@ -84,7 +86,7 @@ export function variants(scene,finish,maps,roofParts){
    }else plant(id,v.kind,new T.Matrix4().makeRotationY(v.x*3+v.z).scale(new T.Vector3().setScalar(.86)).setPosition(v.x,-.16,v.z))
   }
  }
- return {panels,stock,furniture,render,update(){
+ return {get current(){return current},panels,stock,furniture,render,update(){
   for(const {item,source} of overlays)item.geometry=source.geometry
  }}
 }

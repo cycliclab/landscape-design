@@ -73,3 +73,13 @@ For planting, select a species then choose Plant and tap open lawn. Existing low
 Save writes a selected A or B slot in this browser. A fresh visit starts with the original design. Load the appropriate slot to resume. Export and import use JSON overrides for this model revision. The file contains no executable assets, cameras or environment presets. Use JSON for transfer between browsers or offline files. The source model stays unchanged. Keep panel ordering and instance indices stable within this schema. Change the schema or migrate IDs before reordering geometry.
 
 Run `node immersion/design.test.mjs` and `python immersion/test_design.py` after the normal build.
+
+## V25 engineering view
+
+Open Layers in the overview. Toggle any combination of the nine layers or use Solo. Below grade sets a horizontal cut near −0.19 m and shows foundations, pool, drainage and electrical services. Use X, Y or Z to section the visible model in world coordinates. Flip changes the retained side. Explode moves entire layers vertically before clipping. Select a piece to inspect its original dimensions, focus or hide it. Restore all clears isolation, cuts and offsets in this view. Collapse keeps the view active. Close returns to the textured model.
+
+The engineering renderer uses simplified coloured solids for the numbered panels. It samples current V24 finishes, offsets and active planting instances on entry. It leaves the collision model and design history untouched. Panel sections are capped. Irregular meshes use surface clipping. Tableware, effects and incidental props are omitted. Vegetation dimensions represent world-axis bounds at the sampled detail level. Trunks and grass are grouped.
+
+Full CSV always includes all scheduled rows regardless of filters or camera. Coordinates are unexpanded centres in metres with Y up. Top area sums the individual paving and flooring faces, including any overlap in plan. Water area comes from the pool opening. Pipe lengths follow centre lines. Glass and water are proxies. Supplemental footings, equipment and service routes are schematic. These are concept quantities only, unsuitable for construction, procurement or cost estimates.
+
+Run `python immersion/test_engineering.py` after building to check sections, selection, quantities, V24 imports, mobile controls and exit to walk mode.
