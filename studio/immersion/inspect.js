@@ -11,7 +11,7 @@ export function ranges(list){
  return list.map(g=>{
   const start=offset
   offset+=g.index?g.index.count:g.attributes.position.count
-  return {start,end:offset,label:g.name}
+  return {start,end:offset,label:g.name,...g.userData}
  })
 }
 
@@ -42,7 +42,8 @@ export function component(hit){
   hide=()=>{o.visible=false;return ()=>{o.visible=true}}
  }
  box.applyMatrix4(o.matrixWorld)
- return {box,point:hit.point.clone(),label,hide}
+ const id=group?.id||o.userData.id||(o.isInstancedMesh?o.name+'-'+hit.instanceId:null)
+ return {id,family:group?.family||o.userData.family,box,point:hit.point.clone(),label,hide}
 }
 
 export function inspect(scene,renderer,canvas,rig,t){
@@ -108,7 +109,10 @@ export function inspect(scene,renderer,canvas,rig,t){
   ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},camera)
   const objects=scene.children.filter(o=>o.visible&&o.isMesh&&(o.userData.ranges||o.isInstancedMesh||o.name||!o.material.transparent))
   const hit=ray.intersectObjects(objects,false)[0]
-  show(hit?component(hit):null)
+  const part=hit?component(hit):null
+  if(part)part.title=t(part.label,labels[part.label]||'构件')
+  show(part)
+  api.onpick?.(part)
  }
  canvas.addEventListener('pointerdown',e=>{
   press=orbit.enabled&&e.button===0&&e.isPrimary?e:null
@@ -130,13 +134,14 @@ export function inspect(scene,renderer,canvas,rig,t){
   if(selection)focus.onclick();else fit()
  })
  addEventListener('keydown',e=>{
-  if(!orbit.enabled||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('#climate'))return
+  if(!orbit.enabled||e.ctrlKey||e.altKey||e.metaKey||e.target.closest?.('#climate,#designer'))return
   if(e.key==='Escape'){rig.stop();show(null)}
   if(e.repeat)return
   if(e.key.toLowerCase()==='f')focus.onclick()
   if(e.key.toLowerCase()==='h')hide.onclick()
  })
- return {mark,update,get version(){return version},reset(){
+ const api={mark,update,clear:restore.onclick,get selected(){return selection},get version(){return version},reset(){
   lastTap=press=null;rig.stop();restore.onclick();projection(false)
  }}
+ return api
 }

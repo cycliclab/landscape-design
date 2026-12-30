@@ -3,7 +3,8 @@
 export function rooms(box){
  const part=(group,finish,...dims)=>box(...dims,finish,group)
  const cabinet=(finish,...dims)=>part('Kitchen',finish,...dims)
- const seat=(finish,...dims)=>part('Lounge',finish,...dims)
+ let family='sofa'
+ const seat=(finish,...dims)=>box(...dims,finish,'Lounge',family)
  const store=(finish,...dims)=>part('Store',finish,...dims)
  // Open kitchen along the north wall, clear of the end of the dining table.
  cabinet('dark',7.52,.3,-5.5,2.64,.14,.57)
@@ -41,10 +42,12 @@ export function rooms(box){
   seat(j===1?'linen':'sage',x,.95,4.39,.67,.55,.22)
  }
  for(const x of [5.27,7.53])seat('linen',x,.689,4.25,.16,.65,.88)
+ family='coffee'
  seat('wood',6.35,.423,2.965,.97,.37,.44)
  seat('stone',6.35,.63,2.965,1.19,.052,.6)
  seat('sage',6.21,.673,2.95,.32,.03,.225)
  seat('linen',6.23,.699,2.95,.27,.023,.19)
+ family=''
  for(const y of [1.75,2.23])seat('oak',6.73,y,4.692,2.72,.05,.25)
  for(let j=0;j<15;j++)seat(['slate','sage','linen','wood'][j%4],5.51+j*.059,1.911,4.69,.053,.266,.169)
 }

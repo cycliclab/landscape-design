@@ -1,13 +1,17 @@
 import {poolSpec as pool} from './pool.js'
 // Two posts frame the open bay. Keep the chair backs and shelving clear.
 export const planterZ=[-6.6,2.82,5.35]
+let tableX=0,tableZ=0,sofaX=0,sofaZ=0
+export function layoutBounds({coffee=[0,0],sofa=[0,0]}){
+ tableX=coffee[0];tableZ=coffee[1];sofaX=sofa[0];sofaZ=sofa[1]
+}
 export function allowed(x,z){
  if(x>=5.2){
   if(z<=-6.24)return z> -7.15&&x<8.57
   if(z< -5.57)return x>5.73&&x<6.08
   return x<8.26&&z<4.5&&!(x>5.52&&z>-3.28&&z<1.29)&&
-   !(x>5.91&&z< -4.89)&&!(x<7.75&&z>3.55)&&
-   !(x>5.55&&x<7.15&&z>2.46&&z<3.48)&&Math.hypot(x-7.97,z-3.96)>.61
+   !(x>5.91&&z< -4.89)&&!(x<7.75+sofaX&&z>3.55+sofaZ)&&
+   !(x>5.55+tableX&&x<7.15+tableX&&z>2.46+tableZ&&z<3.48+tableZ)&&Math.hypot(x-7.97,z-3.96)>.61
  }
  if(x>=4.59)return z>.29&&z<1.71
  return x>-3.85&&!(x>3.58&&z>5.91)&&z>-7.35&&z<8.84&&

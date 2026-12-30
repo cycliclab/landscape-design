@@ -1,3 +1,5 @@
+import {variants} from './variants.js'
+import {designer} from './designer.js'
 import {inspect,ranges} from './inspect.js'
 import {climate} from './climate.js'
 import {bakeFloor,groundLighting} from './sky.js'
@@ -86,10 +88,11 @@ async function start(){
  const finishes={dark:charcoal,oak:wood,wood,metal:bronze,warm,stone:concrete,
   steel:mat(0xbfc1be,"brushed"),sage:mat(0x596543,"linen"),linen:mat(0xd4c2a4,"linen"),
   slate:mat(0x364349,"basalt"),tile:mat(0x568b91,"ceramic")}
- function buildPart(x,y,z,w,h,d,finish,group){
-  box(x,y,z,w,h,d,finishes[finish],group)
+ function buildPart(x,y,z,w,h,d,finish,group,family){
+  box(x,y,z,w,h,d,finishes[finish],group,family)
  }
- function box(x,y,z,w,h,d,m,group=''){
+ let furniture=''
+ function box(x,y,z,w,h,d,m,group='',family=furniture){
   boxes.push([x,y,z,w,h,d])
   if(!group&&y>=3.04)group='Roof'
   if(group==='Roof'){
@@ -98,6 +101,7 @@ async function start(){
   }
   if(!batches.has(m))batches.set(m,[])
   const geometry=panel(x,y,z,w,h,d,m).translate(x,y,z)
+  geometry.userData={id:'panel-'+boxes.length,family}
   geometry.name=group||m.name||'Structure'
   batches.get(m).push(geometry)
  }
@@ -253,6 +257,7 @@ async function start(){
  box(7,1,-1,1.35,.08,4,wood)
  for(let x of [6.48,7.52])for(let z of [-2.7,.7])box(x,.6,z,.09,.78,.09,bronze)
  for(let x of [6,8])for(let z of [-2.4,-1.5,-.6,.3]){
+  furniture='chair-'+x+'-'+z
   contacts.push(new T.PlaneGeometry(.94,.96).rotateX(-Math.PI/2).translate(x,.259,z))
   for(const dx of [-.19,.19])for(const dz of [-.19,.19])
    box(x+dx,.475,z+dz,.042,.48,.042,bronze)
@@ -261,6 +266,7 @@ async function start(){
   for(const dz of [-.21,.21])box(x+(x-7)*.2,.94,z+dz,.035,.46,.035,bronze)
   box(x+(x-7)*.2,1.114,z,.058,.185,.52,wood)
  }
+ furniture=''
  for(let z of [-2.4,-1,.4]){
   box(7,2.75,z,.02,.8,.02,bronze)
   add(new T.Mesh(new T.CylinderGeometry(.14,.31,.29,32),lamp),7,2.31,z)
@@ -360,7 +366,9 @@ async function start(){
  }
  setRoof(true)
  roof.onclick=()=>setRoof(!roofParts[0].visible)
- controls(renderer,scene,cam,environment,(sec,changed,board)=>{
+ const catalog=variants(scene,mat,maps,roofParts)
+ controls(renderer,scene,cam,environment,catalog,(sec,changed,board)=>{
+  catalog.update()
   if(changed)revision++
   plants.update(sec,cam,environment.update(board))
   water.uniforms.time.value=sec
@@ -379,18 +387,19 @@ function addCursor(scene){
  return ring
 }
 
-function controls(renderer,scene,cam,environment,animate){
+function controls(renderer,scene,cam,environment,catalog,animate){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const rig=survey(cam,canvas,reduced)
  const {orbit,fit,zoom:scale}=rig
  const inspection=inspect(scene,renderer,canvas,rig,t)
+ const editor=designer({catalog,inspection,renderer,t,rig})
  environment.setView(()=>orbit.object,inspection.mark)
  const mode=$('#mode'),tools=$('#survey')
  let board=false,angle='iso'
  const hint=$('#hint'),walkHint=hint.textContent
  function switchMode(){
   if(board&&$('#roof').getAttribute('aria-pressed')==='true')$('#roof').click()
-  if(board)inspection.reset()
+  if(board){editor.close();inspection.reset()}
   board=!board;orbit.enabled=board
   document.body.classList.toggle('board',board)
   mode.textContent=board?t('Walk →','进入漫游 →'):t('Overview','整体沙盘')
@@ -460,7 +469,7 @@ function controls(renderer,scene,cam,environment,animate){
  }
  const keyOf=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
  addEventListener('keydown',e=>{
-  if(e.target.closest?.('#climate'))return
+  if(e.target.closest?.('#climate,#designer'))return
   if(board&&/^[1-7]$/.test(e.key)){current=Number(e.key)-1;switchMode();return}
   if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
   if(e.metaKey||e.ctrlKey||e.altKey)return

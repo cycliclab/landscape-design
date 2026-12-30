@@ -63,3 +63,13 @@ Use the projection button to switch to its labelled mode. The five exposed faces
 Orthographic views use a simplified water and glass treatment to avoid perspective reflection distortion. Hidden parts do not alter the baked contact map, architectural source or walking boundaries. Picking follows original geometry ranges and instance indices. A plant cluster or individual panel may be a separate pick. Use the perspective viewer for material review.
 
 Run `node immersion/inspect.test.mjs` and `python immersion/test_inspect.py` after building to test scale, interruption, view selection, restore, mobile input and transparent export.
+
+## V24 design editor
+
+Open Design in the model viewer. Select an architectural part, choose its finish and colour, then apply. Edit indoor furniture in top view with the roof hidden. The chair, sofa and coffee table controls nudge the complete item by 5 cm on the model axes. Offsets are intentionally bounded. The coffee table and sofa update the walk exclusions. Chairs stay in the dining zone. Existing contact shading remains baked at the original positions.
+
+For planting, select a species then choose Plant and tap open lawn. Existing low plants can be replaced or removed. Tree canopies and structural planting are fixed. Up to 80 new plants and 60 undo steps are supported. Ctrl or Cmd with Z undoes an edit. Add Shift to redo. Original comparison is read-only. Load a saved alternative then undo to return to the previous version.
+
+Save writes a selected A or B slot in this browser. A fresh visit starts with the original design. Load the appropriate slot to resume. Export and import use JSON overrides for this model revision. The file contains no executable assets, cameras or environment presets. Use JSON for transfer between browsers or offline files. The source model stays unchanged. Keep panel ordering and instance indices stable within this schema. Change the schema or migrate IDs before reordering geometry.
+
+Run `node immersion/design.test.mjs` and `python immersion/test_design.py` after the normal build.
