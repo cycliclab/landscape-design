@@ -30,33 +30,89 @@ export function site(scene,box,mat){
  shadow.position.set(1,-1.59,0);shadow.rotation.x=-Math.PI/2;scene.add(shadow)
 }
 
-export function survey(camera,canvas){
+const directions={iso:[-.51,1.11,1],plan:[0,1,.000001],front:[0,0,1],side:[-1,0,0],right:[1,0,0],back:[0,0,-1]}
+const centre=new T.Vector3(1,.48,0)
+const halfFov=Math.tan(31*Math.PI/360)
+const v=()=>new T.Vector3()
+
+// A vertical world-space span at the pivot keeps scale across projections.
+export function survey(camera,canvas,reduced){
+ const ortho=new T.OrthographicCamera(-20,20,20,-20,.01,250)
  const orbit=new OrbitControls(camera,canvas)
- orbit.enabled=false
- orbit.minDistance=1.1;orbit.maxPolarAngle=Math.PI*.489
- orbit.zoomToCursor=true;orbit.screenSpacePanning=true
- orbit.minTargetRadius=0;orbit.maxTargetRadius=15;orbit.cursor.set(1,0,0)
- const centre=new T.Vector3(1,.48,0)
- function fit(view='iso'){
-  const directions={iso:[-.51,1.11,1],plan:[0,1,.0001],front:[0,.17,1],side:[-1,.16,0],back:[0,.19,-1]}
-  const dir=new T.Vector3(...directions[view]).normalize()
-  orbit.target.copy(centre)
-  camera.position.copy(centre).add(dir);camera.lookAt(centre)
-  const inv=camera.quaternion.clone().invert()
-  const tan=Math.tan(camera.fov*Math.PI/360)
-  const spaceX=innerWidth<650?.92:.88,spaceY=Math.max(.38,1-224/innerHeight)
-  let distance=0
-  for(const x of [-9.1,11.1])for(const z of [-12.1,12.1])for(const y of [-1.6,3.5]){
-   const p=new T.Vector3(x,y,z).sub(centre).applyQuaternion(inv)
-   distance=Math.max(distance,p.z+Math.max(Math.abs(p.x)/(tan*camera.aspect*spaceX),Math.abs(p.y)/(tan*spaceY)))
+ Object.assign(orbit,{enabled:false,minDistance:1.1,maxPolarAngle:Math.PI/2,
+  zoomToCursor:true,screenSpacePanning:true,maxTargetRadius:19,maxZoom:40/(2.2*halfFov)})
+ orbit.cursor.set(1,0,0)
+ let flight=null
+ const stop=()=>{flight=null}
+ orbit.addEventListener('start',stop)
+ canvas.addEventListener('pointerdown',stop)
+ const flat=()=>orbit.object===ortho
+ function pose(){
+  const delta=orbit.object.position.clone().sub(orbit.target)
+  return {target:orbit.target.clone(),dir:delta.clone().normalize(),span:flat()?40/ortho.zoom:2*halfFov*delta.length()}
+ }
+ function apply({target,dir,span}){
+  const c=orbit.object
+  orbit.target.copy(target)
+  c.position.copy(target).addScaledVector(dir,flat()?65:span/(2*halfFov))
+  if(flat()){
+   c.zoom=T.MathUtils.clamp(40/span,orbit.minZoom,orbit.maxZoom)
+   c.updateProjectionMatrix()
   }
-  orbit.maxDistance=distance*2.4
-  camera.position.copy(centre).addScaledVector(dir,distance)
   orbit.update()
+  c.updateMatrixWorld()
+ }
+ function projection(value){
+  stop()
+  if(flat()===value)return
+  const state=pose()
+  orbit.object=value?ortho:camera
+  apply(state)
+ }
+ function move(to,instant){
+  stop()
+  if(instant||reduced)return apply(to)
+  const from=pose(),a=new T.Spherical().setFromVector3(from.dir),b=new T.Spherical().setFromVector3(to.dir)
+  const turn=Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta))
+  const start=performance.now()
+  flight=now=>{
+   const k=T.MathUtils.smoothstep(now-start,0,460)
+   apply({target:v().lerpVectors(from.target,to.target,k),
+    dir:v().setFromSphericalCoords(1,T.MathUtils.lerp(a.phi,b.phi,k),a.theta+turn*k),
+    span:from.span*(to.span/from.span)**k})
+   if(k===1)stop()
+  }
+ }
+ function fit(view='iso',instant=false){
+  const dir=new T.Vector3(...directions[view]).normalize()
+  const inv=new T.Matrix4().lookAt(dir,v(),camera.up).transpose()
+  const spaceX=innerWidth<650?.92:.88,spaceY=Math.max(.38,1-224/innerHeight)
+  // Elevations must include the eucalyptus crowns above the roof line.
+  const elevation=dir.y===0
+  const target=elevation?new T.Vector3(1,4.1,0):centre
+  let span=0
+  for(const x of [-9.1,11.1])for(const z of [-12.1,12.1])for(const y of [-1.6,elevation?9.8:3.5]){
+   const p=new T.Vector3(x,y,z).sub(target).applyMatrix4(inv)
+   span=Math.max(span,2*(Math.max(Math.abs(p.x)/(camera.aspect*spaceX),Math.abs(p.y)/spaceY)+(flat()?0:p.z*halfFov)))
+  }
+  move({dir,target,span},instant)
+ }
+ function resize(){
+  ortho.left=-20*camera.aspect;ortho.right=-ortho.left;ortho.updateProjectionMatrix()
+  orbit.maxDistance=Math.max(180,90/camera.aspect)
+  orbit.minZoom=40/(2*halfFov*orbit.maxDistance)
  }
  function zoom(factor){
-  const offset=camera.position.clone().sub(orbit.target)
-  camera.position.copy(orbit.target).addScaledVector(offset,factor);orbit.update()
+  stop()
+  const state=pose()
+  state.span*=factor
+  apply(state)
  }
- return {orbit,fit,zoom}
+ function focus(point,size){
+  const state=pose()
+  state.target.copy(point)
+  state.span=T.MathUtils.clamp(size*1.42/Math.min(camera.aspect,1),2.4,11)
+  move(state)
+ }
+ return {orbit,fit,zoom,resize,projection,flat,focus,stop,tick:now=>flight?.(now)}
 }

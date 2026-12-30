@@ -105,8 +105,11 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
  panel.oninput=apply
  panel.querySelectorAll('[data-minute]').forEach(b=>b.onclick=()=>{hour.value=b.dataset.minute;apply()})
  $('#light').onclick=()=>{hour.value=state.day<.4?720:1080;apply()}
+ let view=()=>cam,outline
  $('#png').onclick=()=>{
-  renderer.render(scene,cam)
+  const visible=outline?.visible
+  if(outline)outline.visible=false
+  try{renderer.render(scene,view())}finally{if(outline)outline.visible=visible}
   renderer.domElement.toBlob(blob=>{
    if(!blob)return
    const a=document.createElement('a')
@@ -115,7 +118,7 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
   })
  }
  apply()
- return {get serial(){return serial},update(board){
+ return {setView(getCamera,mark){view=getCamera;outline=mark},get serial(){return serial},update(board){
   scene.fog.density=state.mist?(board?.004:.044):(board?0:.009)
   return +wind.value/32
  }}

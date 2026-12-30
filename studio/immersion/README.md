@@ -55,3 +55,11 @@ python immersion/test_climate.py
 ```
 
 Blender uses one frame per minute and samples keys every 15 minutes. Morning, noon, dusk and night have timeline markers. The GLB saves fixed dusk lights using the Blender compatibility intensity setting. Its appearance depends on the viewer's environment and exposure. Interactive weather, wind, the reflection shaders and transparent screenshots run in the web viewer.
+
+## V23 camera and inspection
+
+Use the projection button to switch to its labelled mode. The five exposed faces of the orientation cube follow the camera. Wheel zoom follows the pointer. Use two fingers to pan and zoom, or drag with the secondary mouse button to pan. A tap picks a part. Double-tap a part to focus or empty space to fit the whole model. F focuses, H hides, Escape cancels the current move and clears the selection. Restore returns all hidden selections. The separate roof toggle controls the whole roof. Entering walk mode restores inspection visibility. Keys 1–7 jump into the corresponding walk views.
+
+Orthographic views use a simplified water and glass treatment to avoid perspective reflection distortion. Hidden parts do not alter the baked contact map, architectural source or walking boundaries. Picking follows original geometry ranges and instance indices. A plant cluster or individual panel may be a separate pick. Use the perspective viewer for material review.
+
+Run `node immersion/inspect.test.mjs` and `python immersion/test_inspect.py` after building to test scale, interruption, view selection, restore, mobile input and transparent export.

@@ -14,9 +14,9 @@ export function poolSurface(water){
  float c=cos(dot(p,vec2(31.,-9.))+time*2.+a);
  vec2 slope=vec2(a-b+c,a+b*.6-c*.3);
  vec3 norm=normalize(vec3(slope.x*.024,1.,slope.y*.026));
- float fresnel=pow(1.-clamp(dot(eye,norm),0.,1.),3.);
+ float fresnel=isOrthographic?0.08:pow(1.-clamp(dot(eye,norm),0.,1.),3.);
  vec2 uv=clamp(vUv.xy/vUv.w+slope*vec2(.0019,.004),.001,.999);
- vec4 reflected=texture2D(tDiffuse,uv);
+ vec4 reflected=isOrthographic?vec4(0.):texture2D(tDiffuse,uv);
  vec3 sky=reflected.rgb+skyTint*(1.-reflected.a)*(.34+.47*fresnel);
  float edge=min(2.25-abs(p.x+.25),5.-abs(p.y-3.));
  vec2 tile=abs(fract(p*6.+slope*.07)-.5);

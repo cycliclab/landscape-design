@@ -1,3 +1,4 @@
+import {inspect,ranges} from './inspect.js'
 import {climate} from './climate.js'
 import {bakeFloor,groundLighting} from './sky.js'
 import {palette} from './finishes.js'
@@ -96,7 +97,9 @@ async function start(){
    m=roofMaterials.get(m)
   }
   if(!batches.has(m))batches.set(m,[])
-  batches.get(m).push(panel(x,y,z,w,h,d,m).translate(x,y,z))
+  const geometry=panel(x,y,z,w,h,d,m).translate(x,y,z)
+  geometry.name=group||m.name||'Structure'
+  batches.get(m).push(geometry)
  }
  // Ground plane is y=0.
  site(scene,box,mat)
@@ -124,24 +127,26 @@ async function start(){
  const tint=new T.MeshBasicMaterial({color:0x81b6ba,transparent:true,opacity:.075,depthWrite:false})
  const inner=add(new T.Mesh(glass.geometry,tint),4.935,1.64,-2)
  inner.rotation.y=Math.PI/2
+ pool.name='Water';glass.name='Glass'
  const gl=glass.material
  gl.uniforms.skyTint={value:new T.Color()}
  gl.transparent=true;gl.depthWrite=false
  gl.vertexShader='varying vec3 pane;\n'+gl.vertexShader.replace('vUv =','pane=(modelMatrix*vec4(position,1.)).xyz; vUv =')
  gl.fragmentShader='uniform vec3 skyTint; varying vec3 pane;\n'+gl.fragmentShader.replace(
   'vec4( blendOverlay( base.rgb, color ), 1.0 )',
-  'vec4((base.rgb+skyTint*(1.-base.a)*.42)*vec3(.85,.97,1.)+vec3(.007,.014,.016),.32+.53*pow(1.-abs(normalize(cameraPosition-pane).x),3.))')
+  'isOrthographic ? vec4(.15,.22,.23,.32) : vec4((base.rgb+skyTint*(1.-base.a)*.42)*vec3(.85,.97,1.)+vec3(.007,.014,.016),.32+.53*pow(1.-abs(normalize(cameraPosition-pane).x),3.))')
  let revision=0
  for(const mirror of [glass,pool]){
   let cached=-1
   const reflect=mirror.onBeforeRender
   mirror.onBeforeRender=function(renderer,scene,camera,...args){
    if(camera!==cam||cached===revision)return
+   const visible=glass.visible
    if(mirror===pool)glass.visible=false
    try{
     reflect.call(this,renderer,scene,camera,...args)
     cached=revision
-   }finally{glass.visible=true}
+   }finally{glass.visible=visible}
   }
  }
  poolSurface(pool.material)
@@ -298,6 +303,9 @@ async function start(){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
   if(stones.includes(material)||oak.includes(material))groundLighting(material,geo,ground)
   const part=add(new T.Mesh(geo,material))
+  part.userData.ranges=ranges(list)
+  if(list===grove.trunks)part.name='Tree'
+  if(list[0]===grove.blades)part.name='Grass'
   if([...roofMaterials.values()].includes(material))roofParts.push(part)
   part.receiveShadow=true
   part.castShadow=material!==floor
@@ -372,16 +380,21 @@ function addCursor(scene){
 }
 
 function controls(renderer,scene,cam,environment,animate){
- const {orbit,fit,zoom:scale}=survey(cam,canvas)
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const rig=survey(cam,canvas,reduced)
+ const {orbit,fit,zoom:scale}=rig
+ const inspection=inspect(scene,renderer,canvas,rig,t)
+ environment.setView(()=>orbit.object,inspection.mark)
  const mode=$('#mode'),tools=$('#survey')
  let board=false,angle='iso'
  const hint=$('#hint'),walkHint=hint.textContent
  function switchMode(){
   if(board&&$('#roof').getAttribute('aria-pressed')==='true')$('#roof').click()
+  if(board)inspection.reset()
   board=!board;orbit.enabled=board
   document.body.classList.toggle('board',board)
   mode.textContent=board?t('Walk →','进入漫游 →'):t('Overview','整体沙盘')
-  hint.textContent=board?t('Drag to orbit · Scroll to zoom · Right drag to pan','拖动旋转 · 滚轮或双指缩放 · 右键或双指平移'):walkHint
+  hint.textContent=board?t('Drag to orbit · Double-click to focus · F focus · H hide','拖动旋转 · 双击聚焦 · 右键平移 · H 隐藏'):walkHint
   scene.fog.density=board?0:.012
   stopRoute();keys.clear();walking=false;drag=press=null
   if(board){angle='iso';resize()}else jump(current)
@@ -393,7 +406,6 @@ function controls(renderer,scene,cam,environment,animate){
   b.onclick=()=>{if(key==='plus'||key==='minus')scale(key==='plus'?.8:1.25);else{angle=key;fit(angle)}}
   tools.append(b)
  }
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const views=[
   [t('Pool','泳池'),1.87,1.64,8.6,.15,1,-4.7],
   [t('Fire bowl','火盆'),-.68,1.54,-2.35,.2,.72,-4.9],
@@ -426,7 +438,7 @@ function controls(renderer,scene,cam,environment,animate){
  function resize(){
   previous=""
   cam.aspect=innerWidth/innerHeight;cam.fov=board?31:(cam.aspect<.9?79:63)+zoom
-  cam.updateProjectionMatrix();if(board)fit(angle)
+  cam.updateProjectionMatrix();rig.resize();if(board)fit(angle,true)
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.4,Math.sqrt(1900000/(innerWidth*innerHeight))))
   renderer.setSize(innerWidth,innerHeight,false)
  }
@@ -449,6 +461,7 @@ function controls(renderer,scene,cam,environment,animate){
  const keyOf=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
  addEventListener('keydown',e=>{
   if(e.target.closest?.('#climate'))return
+  if(board&&/^[1-7]$/.test(e.key)){current=Number(e.key)-1;switchMode();return}
   if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
   if(e.metaKey||e.ctrlKey||e.altKey)return
   if(['w','a','s','d'].includes(keyOf(e))){keys.add(keyOf(e));e.preventDefault()}
@@ -512,14 +525,17 @@ function controls(renderer,scene,cam,environment,animate){
    walking=!settled&&!reduced
   }
   if(!board)cam.rotation.set(pitch,yaw,0)
-  const frame=[environment.serial,$('#roof').textContent,board,...cam.quaternion.toArray(),...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
+  if(board)rig.tick(now)
+  const active=orbit.object
+  const frame=[inspection.version,active.zoom,environment.serial,$('#roof').textContent,board,...active.quaternion.toArray(),...active.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
   const changed=frame!==previous
   if(!changed && (reduced || now-rendered<40)){
    requestAnimationFrame(draw);return
   }
   previous=frame;rendered=now
   animate(reduced?0:now/1000,changed,board)
-  renderer.render(scene,cam)
+  if(board&&changed)inspection.update()
+  renderer.render(scene,active)
   requestAnimationFrame(draw)
  }
  draw(performance.now());status.hidden=true;$('#cover').style.opacity=0
