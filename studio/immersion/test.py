@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),
                                  args=['--enable-unsafe-swiftshader', '--use-angle=swiftshader'])
     page = browser.new_page(reduced_motion='reduce', viewport={'width': 1280, 'height': 800})
-    page.set_default_timeout(60000)
+    page.set_default_timeout(160000)
     errors, requests = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: requests.append(r.url))

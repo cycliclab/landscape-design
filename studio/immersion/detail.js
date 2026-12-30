@@ -1,11 +1,12 @@
 import * as T from 'three'
 
 export function poolSurface(water){
+ water.uniforms.skyTint={value:new T.Color()}
  water.uniforms.time={value:0}
  water.uniforms.sunlight={value:0}
  const pos='varying vec3 pointOnWater;\n'
  water.vertexShader=pos+water.vertexShader.replace('vUv =','pointOnWater=(modelMatrix*vec4(position,1.)).xyz; vUv =')
- water.fragmentShader=pos+'uniform float time, sunlight;\n'+water.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
+ water.fragmentShader=pos+'uniform vec3 skyTint; uniform float time, sunlight;\n'+water.fragmentShader.replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
  vec2 p=pointOnWater.xz;
  vec3 eye=normalize(cameraPosition-pointOnWater);
  float a=sin(dot(p,vec2(8.,16.))+time*1.2+sin(p.x*5.));
@@ -15,7 +16,8 @@ export function poolSurface(water){
  vec3 norm=normalize(vec3(slope.x*.024,1.,slope.y*.026));
  float fresnel=pow(1.-clamp(dot(eye,norm),0.,1.),3.);
  vec2 uv=clamp(vUv.xy/vUv.w+slope*vec2(.0019,.004),.001,.999);
- vec3 sky=texture2D(tDiffuse,uv).rgb;
+ vec4 reflected=texture2D(tDiffuse,uv);
+ vec3 sky=reflected.rgb+skyTint*(1.-reflected.a)*(.34+.47*fresnel);
  float edge=min(2.25-abs(p.x+.25),5.-abs(p.y-3.));
  vec2 tile=abs(fract(p*6.+slope*.07)-.5);
  float grout=smoothstep(.45,.5,max(tile.x,tile.y));

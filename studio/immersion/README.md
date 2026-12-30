@@ -39,3 +39,19 @@ The capture includes high-detail geometry, transforms and vertex colours. To exp
 The viewer generates nine 512 px texture sets locally in finishes.js. Only base colour uses sRGB. The normal map follows the OpenGL convention. The linear ORM channels hold micro-occlusion, roughness and metallic respectively. Occlusion approximates surface cavities. Whole-scene baked lighting is separate. Metric UVs repeat along the two face axes with U along the longer dimension. The sandstone path has sampled height relief on the upper face. UVs intentionally overlap for tileable materials and are not a lightmap unwrap.
 
 Capture writes a sibling layout.maps directory of PNGs next to layout.json. Keep both until Blender packs the maps. Blender 4.3 uses the RGBA Mix node to preserve per-material baseColorFactor during GLB export. Run `python immersion/check_materials.py /tmp/Red-Hill-V21.glb` after export. The six plant/grass meshes use vertex colours. Glass and water are simplified transparent proxies in static files.
+
+## V22 environment
+
+Open Environment in either viewer to set the design clock, weather, seasonal tint, wind or background. Save transparent PNG exports the current canvas without the interface. The clock is illustrative. It does not model measured sun positions or weather. Season colours grade the foliage. After rain uses lower roughness and small reflective films. The 256 × 128 procedural HDR probes illuminate PBR surfaces without drawing a sky. Pool and glass retain their separate planar reflections. The footprint light map bakes short-range horizon occlusion and path-light spill into the paving and floorboards at startup. This does not implement a full-scene light bake or screen-space global illumination.
+
+Run the V21 capture and Blender build above first, then from studio run
+
+```sh
+node immersion/lighting.mjs /tmp/sky.json
+blender -b /tmp/Red-Hill-V21.blend --python-exit-code 1 -P immersion/lighting_blender.py -- /tmp/sky.json /tmp/Red-Hill-V22.blend
+blender -b /tmp/Red-Hill-V22.blend --python-exit-code 1 -P immersion/export_lights.py -- /tmp/Red-Hill-V22.glb
+python immersion/check_materials.py /tmp/Red-Hill-V22.glb
+python immersion/test_climate.py
+```
+
+Blender uses one frame per minute and samples keys every 15 minutes. Morning, noon, dusk and night have timeline markers. The GLB saves fixed dusk lights using the Blender compatibility intensity setting. Its appearance depends on the viewer's environment and exposure. Interactive weather, wind, the reflection shaders and transparent screenshots run in the web viewer.

@@ -1,3 +1,5 @@
+import {climate} from './climate.js'
+import {bakeFloor,groundLighting} from './sky.js'
 import {palette} from './finishes.js'
 import {planting,islands} from './botany.js'
 import {rooms} from './architecture.js'
@@ -78,6 +80,7 @@ async function start(){
  const concrete=mat(0x998678), bronze=mat(0x654b39,"brushed"),charcoal=mat(0x282a28,"powder"),wood=mat(0x966348,"oak")
  const warm=solid(0xffc676),lamp=solid(0xffe6a8),floor=mat(0x74665a)
  lamp.map=lantern()
+ const boxes=[]
  const batches=new Map(),roofMaterials=new Map(),roofParts=[]
  const finishes={dark:charcoal,oak:wood,wood,metal:bronze,warm,stone:concrete,
   steel:mat(0xbfc1be,"brushed"),sage:mat(0x596543,"linen"),linen:mat(0xd4c2a4,"linen"),
@@ -86,6 +89,7 @@ async function start(){
   box(x,y,z,w,h,d,finishes[finish],group)
  }
  function box(x,y,z,w,h,d,m,group=''){
+  boxes.push([x,y,z,w,h,d])
   if(!group&&y>=3.04)group='Roof'
   if(group==='Roof'){
    if(!roofMaterials.has(m))roofMaterials.set(m,m.clone())
@@ -121,11 +125,12 @@ async function start(){
  const inner=add(new T.Mesh(glass.geometry,tint),4.935,1.64,-2)
  inner.rotation.y=Math.PI/2
  const gl=glass.material
+ gl.uniforms.skyTint={value:new T.Color()}
  gl.transparent=true;gl.depthWrite=false
  gl.vertexShader='varying vec3 pane;\n'+gl.vertexShader.replace('vUv =','pane=(modelMatrix*vec4(position,1.)).xyz; vUv =')
- gl.fragmentShader='varying vec3 pane;\n'+gl.fragmentShader.replace(
+ gl.fragmentShader='uniform vec3 skyTint; varying vec3 pane;\n'+gl.fragmentShader.replace(
   'vec4( blendOverlay( base.rgb, color ), 1.0 )',
-  'vec4(base.rgb*vec3(.85,.97,1.)+vec3(.007,.014,.016),.32+.53*pow(1.-abs(normalize(cameraPosition-pane).x),3.))')
+  'vec4((base.rgb+skyTint*(1.-base.a)*.42)*vec3(.85,.97,1.)+vec3(.007,.014,.016),.32+.53*pow(1.-abs(normalize(cameraPosition-pane).x),3.))')
  let revision=0
  for(const mirror of [glass,pool]){
   let cached=-1
@@ -288,8 +293,10 @@ async function start(){
  })
  const grove=woodland(batches)
  const plants=planting(scene,grove.crowns)
+ const ground=bakeFloor(boxes)
  for(const [material,list] of batches){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
+  if(stones.includes(material)||oak.includes(material))groundLighting(material,geo,ground)
   const part=add(new T.Mesh(geo,material))
   if([...roofMaterials.values()].includes(material))roofParts.push(part)
   part.receiveShadow=true
@@ -298,11 +305,13 @@ async function start(){
  const hemi=add(new T.HemisphereLight(0xfff5e6,0x98816a,1.3))
  const sun=add(new T.DirectionalLight(0xffdc9d,1.85),-6,6,3)
  renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFSoftShadowMap
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.shadowMap.type=T.PCFShadowMap
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
  sun.position.set(-9,13,7);sun.castShadow=true
- sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.024
- Object.assign(sun.shadow.camera,{left:-13,right:13,bottom:-13,top:13,near:.5,far:40})
+ const res=innerWidth<650?1024:2048
+ sun.shadow.mapSize.set(res,res);sun.shadow.normalBias=.021;sun.shadow.bias=-.00016
+ Object.assign(sun.shadow.camera,{left:-17,right:17,bottom:-17,top:17,near:.5,far:40})
  sun.shadow.camera.updateProjectionMatrix()
  renderer.setClearColor(0x000000,0)
  scene.fog=new T.FogExp2(0x718081,.032)
@@ -333,26 +342,7 @@ async function start(){
   f.scale.x=rand(.105,.21)
   flames.push(f)
  }
- let dusk=!files.showroom
- function lighting(){
-  revision++
-  water.uniforms.sunlight.value=dusk?0:1
-  hemi.color.set(dusk?0xb9d3f5:0xe2edff)
-  hemi.intensity=dusk?1.35:2.45
-  sun.position.set(...(dusk?[-13,7,4]:[-9,14,8]))
-  sun.color.set(dusk?0xffbd80:0xffedcd)
-  sun.intensity=dusk?1.28:3.1
-  renderer.shadowMap.needsUpdate=true
-  document.body.classList.toggle('dusk',dusk)
-  scene.fog.color.set(dusk?0x3f4d5c:0xbac9bc)
-  lamp.color.set(dusk?0xffe6a8:0xc1b198)
-  warm.color.set(dusk?0xffc676:0x9d876d)
-  pendants.forEach(o=>o.intensity=dusk?6.2:2.1)
-  pantry.intensity=dusk?6:3
-  lights.forEach(o=>o.visible=dusk)
-  $('#light').textContent=dusk?t('☀ Day','☀ 白天'):t('☾ Dusk','☾ 黄昏')
- }
- $('#light').onclick=()=>{dusk=!dusk;lighting()};lighting()
+ const environment=climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants,pantry,lights,plants,t,showroom:files.showroom})
  const roof=$('#roof')
  function setRoof(visible){
   for(const part of roofParts)part.visible=visible
@@ -362,9 +352,9 @@ async function start(){
  }
  setRoof(true)
  roof.onclick=()=>setRoof(!roofParts[0].visible)
- controls(renderer,scene,cam,(sec,changed)=>{
+ controls(renderer,scene,cam,environment,(sec,changed,board)=>{
   if(changed)revision++
-  plants.update(sec,cam)
+  plants.update(sec,cam,environment.update(board))
   water.uniforms.time.value=sec
   fire.intensity=5.5+.7*Math.sin(7*sec)
   flames.forEach((f,i)=>{
@@ -381,7 +371,7 @@ function addCursor(scene){
  return ring
 }
 
-function controls(renderer,scene,cam,animate){
+function controls(renderer,scene,cam,environment,animate){
  const {orbit,fit,zoom:scale}=survey(cam,canvas)
  const mode=$('#mode'),tools=$('#survey')
  let board=false,angle='iso'
@@ -458,6 +448,7 @@ function controls(renderer,scene,cam,animate){
  }
  const keyOf=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'}[e.key]||e.key.toLowerCase())
  addEventListener('keydown',e=>{
+  if(e.target.closest?.('#climate'))return
   if(board){if(e.key==="+"||e.key==="=")scale(.8);if(e.key==="-")scale(1.25);if(e.key==="0")fit(angle="iso");return}
   if(e.metaKey||e.ctrlKey||e.altKey)return
   if(['w','a','s','d'].includes(keyOf(e))){keys.add(keyOf(e));e.preventDefault()}
@@ -521,13 +512,13 @@ function controls(renderer,scene,cam,animate){
    walking=!settled&&!reduced
   }
   if(!board)cam.rotation.set(pitch,yaw,0)
-  const frame=[$('#roof').textContent,board,...cam.quaternion.toArray(),...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
+  const frame=[environment.serial,$('#roof').textContent,board,...cam.quaternion.toArray(),...cam.position, yaw,pitch,cam.aspect,cam.fov,$('#light').textContent,innerWidth,innerHeight].join()
   const changed=frame!==previous
   if(!changed && (reduced || now-rendered<40)){
    requestAnimationFrame(draw);return
   }
   previous=frame;rendered=now
-  animate(reduced?0:now/1000,changed)
+  animate(reduced?0:now/1000,changed,board)
   renderer.render(scene,cam)
   requestAnimationFrame(draw)
  }
@@ -536,5 +527,5 @@ function controls(renderer,scene,cam,animate){
 const id=new URLSearchParams(location.search).get('project')
 if(id&&id!=='red-hill'){
  status.textContent=t('Coming soon','暂未开放')
- $('#roof').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
+ $('#climateOpen').remove();$('#climate').remove();$('#roof').remove();$('#cover').remove();$('#mode').remove();$('#light').remove();$('#reset').remove();$('#hint').remove()
 }else start().catch(fallback)

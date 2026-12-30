@@ -90,14 +90,14 @@ function specimen(kind,far){
  return g
 }
 export function planting(scene,crowns){
- const time={value:0},beds=[]
+ const time={value:0},wind={value:1},beds=[]
  const material=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
  material.onBeforeCompile=shader=>{
-  shader.uniforms.breeze=time
-  shader.vertexShader='uniform float breeze; attribute float flex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.uniforms.breeze=time;shader.uniforms.airflow=wind
+  shader.vertexShader='uniform float breeze, airflow; attribute float flex;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 root=(instanceMatrix*vec4(position,1.)).xyz;
-   transformed.x+=flex*.025*sin(1.63*breeze+root.z*.91+root.x*.42);
+   transformed.x+=flex*.025*airflow*sin(1.63*breeze*(.65+.35*airflow)+root.z*.91+root.x*.42);
   `)
  }
  function patch(name,rows){
@@ -119,7 +119,8 @@ export function planting(scene,crowns){
   }
  }
  ;['Westringia','Correa','Dianella','Anigozanthos'].forEach((name,i)=>patch(name,rows[i]))
- return {beds,update(sec,cam){
+ return {beds,update(sec,cam,strength=1){
+  wind.value=sec===0?0:strength
   time.value=sec
   const d=cam.position.length()
   for(const {mesh,near,far} of beds){
