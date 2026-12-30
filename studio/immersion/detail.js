@@ -1,48 +1,5 @@
 import * as T from 'three'
 
-// Separate random stream so material changes never reposition trees or furniture.
-let state=720
-const noise=()=> (state=state*16807%2147483647)/2147483647
-function paint(size,draw){
- const c=document.createElement('canvas')
- c.width=c.height=size
- draw(c.getContext('2d'),size)
- const map=new T.CanvasTexture(c)
- map.anisotropy=4
- return map
-}
-
-export function limestone(){
- return paint(512,(ctx,n)=>{
-  ctx.fillStyle='#ddd6cd';ctx.fillRect(0,0,n,n)
-  // Superimpose mineral clouds at several scales, then add narrow fossil seams.
-  for(let k=4;k<=512;k*=2){
-   const tile=document.createElement('canvas')
-   tile.width=tile.height=k
-   const g=tile.getContext('2d'),im=g.createImageData(k,k)
-   for(let i=0;i<k*k;i++){
-    const v=120+135*noise()
-    im.data.set([v,v,v,255],i*4)
-   }
-   g.putImageData(im,0,0)
-   ctx.globalAlpha=k===512?.24:.14
-   ctx.drawImage(tile,0,0,n,n)
-  }
-  ctx.globalAlpha=1
-  for(let i=0;i<2400;i++){
-   let x=noise()*n,y=noise()*n
-   ctx.fillStyle=noise()<.6?'#39250f30':'#ffffee55'
-   ctx.beginPath();ctx.ellipse(x,y,.4+noise()**4*4,noise()*1.15,-.17,0,7);ctx.fill()
-  }
-  for(let j=0;j<4;j++){
-   const edge=ctx.createLinearGradient(0,0,0,6)
-   edge.addColorStop(0,'#24130165');edge.addColorStop(.42,'#ffffed4a');edge.addColorStop(1,'#ffffff00')
-   ctx.fillStyle=edge;ctx.fillRect(0,0,n,6)
-   ctx.translate(n,0);ctx.rotate(Math.PI/2)
-  }
- })
-}
-
 export function poolSurface(water){
  water.uniforms.time={value:0}
  water.uniforms.sunlight={value:0}

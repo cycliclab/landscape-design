@@ -2,12 +2,12 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 
 // Model coordinates in metres. The plinth is centred on X=1.
-export function site(scene,box,mat,surface){
- const metal=mat(0x514337),sand=mat(0xb3a18a,{map:surface}),grass=mat(0x738054,{map:surface})
+export function site(scene,box,mat){
+ const metal=mat(0x514337,"brushed"),sand=mat(0xb3a18a,"sandstone"),grass=mat(0x738054,"soil")
  box(1,-1.50,0,20.12,.15,24.12,metal)
  box(1,-1.39,0,20,.07,24,mat(0xc0a17a))
  // Soil stops at the outside of the concrete pool shell.
- for(const [y,h,m] of [[-1.02,.67,mat(0x87634b,{map:surface})],[-.49,.39,mat(0x5a4030,{map:surface})],[-.224,.148,grass]]){
+ for(const [y,h,m] of [[-1.02,.67,mat(0x87634b,"soil")],[-.49,.39,mat(0x5a4030,"soil")],[-.224,.148,grass]]){
   box(-5.83,y,0,6.34,h,24,m)
   box(6.58,y,0,8.84,h,24,m)
   box(-.25,y,-7.08,4.82,h,9.84,m)

@@ -26,10 +26,16 @@ V18 uses a 20 by 24 metre conceptual base. The pool and building still use the w
 
 In model mode toggle the roof to inspect the rooms. Walk mode restores the roof. Keys 6 and 7 visit the kitchen and lounge. The pool spans 4.5 × 10 scene metres. Run `node immersion/path.test.js` and `python immersion/test_showroom.py` after changing boundaries.
 
-From studio, after building, run `python immersion/capture.py /tmp/layout.json` followed by `blender -b --python-exit-code 1 -P immersion/architecture_blender.py -- /tmp/layout.json /tmp/Red-Hill-V20.blend`. This editable architectural study uses component transforms from the web scene and local GLBs. Materials are simplified and browser shaders are excluded.
+From studio, after building, run `python immersion/capture.py /tmp/layout.json` followed by `blender -b --python-exit-code 1 -P immersion/architecture_blender.py -- /tmp/layout.json /tmp/Red-Hill-V21.blend`. This editable architectural study uses component transforms from the web scene and local GLBs. Materials are simplified and browser shaders are excluded.
 
 ## V20 planting
 
 Three gum trees have 24 instanced branch clusters. Nine planted areas mix Westringia, Correa, Dianella, Anigozanthos, Lomandra and grouped boulders. The two geometry levels switch at 24 and 28 metres from the site origin. Ambient movement follows reduced-motion preferences. Run `node immersion/botany.test.mjs` to check instance data, the entrance and both detail levels.
 
-The capture includes high-detail geometry, transforms and vertex colours. To export the static study from Blender use glTF Binary with Apply Modifiers enabled. The WebGL pool, lighting, wind and reflections remain viewer effects. UVs on imported assets and procedural texture coordinates are partial. The editable study does not include a complete PBR library.
+The capture includes high-detail geometry, transforms and vertex colours. To export the static study from Blender use glTF Binary with Apply Modifiers enabled. The WebGL pool, lighting, wind and reflections remain viewer effects.
+
+## V21 material workflow
+
+The viewer generates nine 512 px texture sets locally in finishes.js. Only base colour uses sRGB. The normal map follows the OpenGL convention. The linear ORM channels hold micro-occlusion, roughness and metallic respectively. Occlusion approximates surface cavities. Whole-scene baked lighting is separate. Metric UVs repeat along the two face axes with U along the longer dimension. The sandstone path has sampled height relief on the upper face. UVs intentionally overlap for tileable materials and are not a lightmap unwrap.
+
+Capture writes a sibling layout.maps directory of PNGs next to layout.json. Keep both until Blender packs the maps. Blender 4.3 uses the RGBA Mix node to preserve per-material baseColorFactor during GLB export. Run `python immersion/check_materials.py /tmp/Red-Hill-V21.glb` after export. The six plant/grass meshes use vertex colours. Glass and water are simplified transparent proxies in static files.

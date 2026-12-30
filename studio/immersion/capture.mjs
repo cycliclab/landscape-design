@@ -3,18 +3,27 @@ import {readFileSync as read,writeFileSync as write} from 'node:fs'
 import {build} from 'esbuild'
 const source=read('immersion/garden.js','utf8')
  .replace('if(!batches.has(m))batches.set(m,[])',`
-  window.parts.push({x,y,z,w,h,d,group:group||'Structure',color:m.color.getHexString()})
+  const geo=panel(x,y,z,w,h,d,m)
+  const points=Array.from(geo.attributes.position.array),uv=Array.from(geo.attributes.uv.array)
+  const quads=[],idx=geo.index.array
+  for(let j=0;j<idx.length;j+=6)quads.push(idx[j],idx[j+1],idx[j+4],idx[j+2])
+  window.parts.push({x,y,z,w,h,d,points,uv,quads,finish:m.name,group:group||'Structure',color:m.color.getHexString()})
   if(!batches.has(m))batches.set(m,[])`)
  .replace('const plants=planting(scene,grove.crowns)',`
   const plants=planting(scene,grove.crowns)
   const pack=(name,g,ms=[new T.Matrix4().toArray()])=>{
    const a=g.index?g.toNonIndexed().attributes:g.attributes
    const values=attr=>Array.from(attr.array,x=>Math.round(x*100000)/100000)
-   return {name,points:values(a.position),colors:a.color?values(a.color):null,ms}
+   return {name,points:values(a.position),uv:a.uv?values(a.uv):null,colors:a.color?values(a.color):null,ms}
   }
   const vegetation=plants.beds.map(({mesh,near})=>pack(mesh.name,near,
    Array.from({length:mesh.count},(_,i)=>{const m=new T.Matrix4();mesh.getMatrixAt(i,m);return m.toArray()})))
   vegetation.push(pack('Grass',grove.blades),...grove.trunks.map((g,i)=>pack('Bark.'+i,g)))
+  window.atlas={'bark-base':Array.from(batches.keys()).find(m=>batches.get(m)===grove.trunks).map.image.toDataURL().split(',')[1]}
+  for(const [name,set] of maps)for(const key of ['map','normalMap','orm']){
+   const tex=set[key]
+   window.atlas[tex.name]=tex.image.toDataURL().split(',')[1]
+  }
   window.layout=JSON.stringify({vegetation,parts:window.parts, placements:placements.map((ms,i)=>({
     name:names[i],height:models[i].h,matrices:ms.map(m=>m.toArray())
   }))})

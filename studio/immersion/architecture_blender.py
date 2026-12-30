@@ -17,25 +17,87 @@ def group(name):
 def material(c,alpha=1):
     if c in bpy.data.materials:return bpy.data.materials[c]
     m=bpy.data.materials.new(c)
-    rgb=[(int(c[k:k+2],16)/255)**2.2 for k in (0,2,4)]
+    def linear(v):
+        return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
+    rgb=[linear(int(c[k:k+2],16)/255) for k in (0,2,4)]
     m.diffuse_color=(*rgb,alpha)
     m.use_nodes=True
     bs=m.node_tree.nodes.get('Principled BSDF')
     bs.inputs['Base Color'].default_value=(*rgb,1)
     bs.inputs['Alpha'].default_value=alpha
     return m
+# glTF uses R for occlusion, G for roughness and B for metallic.
+output=bpy.data.node_groups.new('glTF Material Output','ShaderNodeTree')
+output.interface.new_socket(name='Occlusion',in_out='INPUT',socket_type='NodeSocketFloat')
+output.nodes.new('NodeGroupInput')
+output.nodes.new('NodeGroupOutput')
+def finish(p,alpha):
+    key=p.get('finish')
+    if not key:return material(p['color'],alpha)
+    label=key+'.'+p['color']
+    if label in bpy.data.materials:return bpy.data.materials[label]
+    m=material(p['color']).copy()
+    m.name=label
+    tree=m.node_tree
+    bs=tree.nodes.get('Principled BSDF')
+    def node(kind,x,y):
+        n=tree.nodes.new('ShaderNode'+kind)
+        n.location=(x,y)
+        return n
+    def image(role,y):
+        tex=node('TexImage',-1060,y)
+        path=Path(source).with_suffix('.maps')/(key+'-'+role+'.png')
+        tex.image=bpy.data.images.load(str(path),check_existing=True)
+        if role!='base':tex.image.colorspace_settings.name='Non-Color'
+        return tex.outputs[0]
+    link=tree.links.new
+    mix=node('Mix',-500,420)
+    mix.data_type='RGBA'
+    mix.blend_type='MULTIPLY'
+    mix.inputs[0].default_value=1
+    mix.inputs[7].default_value=m.diffuse_color
+    link(image('base',480),mix.inputs[6])
+    link(mix.outputs[2],bs.inputs['Base Color'])
+    if key=='bark':return m
+    channels=node('SeparateColor',-630,40)
+    link(image('orm',100),channels.inputs[0])
+    link(channels.outputs[1],bs.inputs['Roughness'])
+    link(channels.outputs[2],bs.inputs['Metallic'])
+    ao=node('Group',-340,-160)
+    ao.node_tree=output
+    link(channels.outputs[0],ao.inputs[0])
+    normals=node('NormalMap',-500,-390)
+    link(image('normal',-310),normals.inputs['Color'])
+    link(normals.outputs[0],bs.inputs['Normal'])
+    return m
+
+def panel_mesh(mesh,p):
+    points,uv,quads=p['points'],p['uv'],p['quads']
+    # Weld face corners while retaining their individual UV seams.
+    ids={}
+    corners=[]
+    for j in quads:
+        x,y,z=points[j*3:j*3+3]
+        corners.append(ids.setdefault((x,-z,y),len(ids)))
+    mesh.from_pydata(list(ids),[],[corners[k:k+4] for k in range(0,len(corners),4)])
+    layer=mesh.uv_layers.new(name='Surface')
+    layer.data.foreach_set('uv',[a for j in quads for a in uv[2*j:2*j+2]])
+
 def block(i,p,alpha=1):
     name=f"{p['group']}.{i:04d}"
     w,d,h=p['w']/2,p['d']/2,p['h']/2
     assert min(w,d,h)>0
     mesh=bpy.data.meshes.new(name)
-    mesh.from_pydata([(x,y,z) for z in (-h,h) for y in (-d,d) for x in (-w,w)],[],
+    if 'points' in p:
+        panel_mesh(mesh,p)
+    else:
+        mesh.from_pydata([(x,y,z) for z in (-h,h) for y in (-d,d) for x in (-w,w)],[],
         [(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)])
     mesh.update()
     o=bpy.data.objects.new(name,mesh)
     o.location=(p['x'],-p['z'],p['y'])
     group(p['group']).objects.link(o)
-    o.data.materials.append(material(p['color'],alpha))
+    o.data.materials.append(finish(p,alpha))
     if min(w,d,h)>.009:
         bevel=o.modifiers.new('Edge radius','BEVEL')
         bevel.width=min(.007,min(w,d,h)*.16);bevel.segments=2
@@ -82,7 +144,9 @@ for item in data.get('vegetation',[]):
         node.layer_name='Tint'
         tree.links.new(node.outputs['Color'],tree.nodes['Principled BSDF'].inputs['Base Color'])
     else:
-        mat=material('b7a795')
+        layer=geo.uv_layers.new(name='Bark')
+        layer.data.foreach_set('uv',item['uv'])
+        mat=finish(dict(finish='bark',color='d5c7b5'),1)
     geo.materials.append(mat)
     for j,values in enumerate(item['ms']):
         obj=bpy.data.objects.new(f"{name}.{j:03d}",geo)

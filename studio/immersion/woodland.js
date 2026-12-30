@@ -11,18 +11,6 @@ function texture(w,h,paint){
  tex.anisotropy=4
  return tex
 }
-export function oakGrain(){
- return texture(256,512,(g,w,h)=>{
-  const pixels=g.createImageData(w,h)
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-   const d=Math.hypot(x-78,(y-313)*.28)
-   const p=x+.9*Math.sin(y*.023+x*.06)+5*Math.sin(x*.044+y*.007)+9*Math.exp(-d*d/180)
-   const v=186+23*Math.sin(.37*p)+12*Math.cos(1.9*p)+20*random()-50*Math.exp(-d*d/24)
-   pixels.data.set([v+9,v,v-11,255],(y*w+x)*4)
-  }
-  g.putImageData(pixels,0,0)
- })
-}
 export function lantern(){
  return texture(256,128,(g,w,h)=>{
   const color=g.createRadialGradient(128,90,0,128,90,150)

@@ -1,10 +1,11 @@
+import {palette} from './finishes.js'
 import {planting,islands} from './botany.js'
 import {rooms} from './architecture.js'
 import {basin,poolSpec} from './pool.js'
 import {site,survey} from './maquette.js'
-import {woodland,oakGrain,lantern} from './woodland.js'
+import {woodland,lantern} from './woodland.js'
 import {allowed,route,planterZ} from './path.js'
-import {limestone,poolSurface} from './detail.js'
+import {poolSurface} from './detail.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -72,17 +73,15 @@ async function start(){
   placements[i].push(new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromAxisAngle(V(0,1,0),angle),V(k,k*stretch,k)))
  }
  function add(o,x=0,y=0,z=0){scene.add(o);o.position.set(x,y,z);return o}
- const mat=(color,props)=>new T.MeshLambertMaterial({color,...props})
- const surface=limestone()
- const timber=oakGrain()
+ const {finish:mat,panel,maps}=palette()
  const solid=color=>new T.MeshBasicMaterial({color})
- const concrete=mat(0x998678), bronze=mat(0x36271f),charcoal=mat(0x20221f),wood=mat(0x805439)
+ const concrete=mat(0x998678), bronze=mat(0x654b39,"brushed"),charcoal=mat(0x282a28,"powder"),wood=mat(0x966348,"oak")
  const warm=solid(0xffc676),lamp=solid(0xffe6a8),floor=mat(0x74665a)
  lamp.map=lantern()
  const batches=new Map(),roofMaterials=new Map(),roofParts=[]
  const finishes={dark:charcoal,oak:wood,wood,metal:bronze,warm,stone:concrete,
-  steel:mat(0x9b9f9b),sage:mat(0x596543),linen:mat(0xd4c2a4,{map:surface}),
-  slate:mat(0x364349),tile:mat(0x568b91,{map:surface})}
+  steel:mat(0xbfc1be,"brushed"),sage:mat(0x596543,"linen"),linen:mat(0xd4c2a4,"linen"),
+  slate:mat(0x364349,"basalt"),tile:mat(0x568b91,"ceramic")}
  function buildPart(x,y,z,w,h,d,finish,group){
   box(x,y,z,w,h,d,finishes[finish],group)
  }
@@ -93,12 +92,11 @@ async function start(){
    m=roofMaterials.get(m)
   }
   if(!batches.has(m))batches.set(m,[])
-  batches.get(m).push(new T.BoxGeometry(w,h,d).translate(x,y,z))
+  batches.get(m).push(panel(x,y,z,w,h,d,m).translate(x,y,z))
  }
  // Ground plane is y=0.
- site(scene,box,mat,surface)
- wood.map=timber;concrete.map=surface;floor.map=surface
- const stones=[0xc3ad95,0xbfa990,0xb69f87,0xb7a28e].map(c=>mat(c,{map:surface}))
+ site(scene,box,mat)
+ const stones=[0xc3ad95,0xbfa990,0xb69f87,0xb7a28e].map(c=>mat(c,"sandstone"))
  for(let i=-5;i<5;i++)for(let j=-8;j<9;j++){
   if(j>=-2&&j<8&&i>=-2&&i<2)continue
   const cut=i===-3&&j>=-2&&j<8
@@ -147,7 +145,7 @@ async function start(){
  // Timber pavilion, a screened dining room and stepped landing.
  box(6.7,.06,-1,6.15,.34,14,floor)
  box(6.6,3.29,-1,7.5,.26,14.7,charcoal)
- const seam=mat(0x444540)
+ const seam=mat(0x444540,"powder")
  for(let i=0;i<19;i++)box(2.99+i*.4,3.439,-1,.032,.044,14.63,seam)
  for(const z of [-8.32,6.32])box(6.6,3.445,z,7.5,.052,.055,seam)
  box(6.6,3.12,-1,7.44,.09,14.55,wood)
@@ -165,17 +163,14 @@ async function start(){
  box(2.835,3.265,-1,.056,.14,14.72,wood)
  box(2.82,3.386,-1,.075,.065,14.76,charcoal)
  // Long oak boards with grain along each plank.
- const oakMap=timber.clone()
- oakMap.center.set(.5,.5);oakMap.rotation=Math.PI/2
- oakMap.anisotropy=4
- const oak=[0x986443,0x93603d,0xa77452,0xa26d49].map(c=>mat(c,{map:oakMap}))
+ const oak=[0x986443,0x93603d,0xa77452,0xa26d49].map(c=>mat(c,"oak"))
  for(let j=0;j<70;j++)for(let k=0;k<2;k++){
   const split=6.1+(j*7%11)*.12
   const a=k?split:3.64,b=k?9.75:split
   box((a+b)/2,.232,-7.9+j*.2,b-a-.004,.01,.196,oak[(j*7+k*3)%4])
  }
  // Side walls and low storage flank the dining room.
- const plaster=mat(0xe0d2bc,{map:surface})
+ const plaster=mat(0xe0d2bc)
  // Storage opening spans x=5.29 to 6.32.
  box(7.68,1.63,-5.95,2.72,2.86,.14,plaster)
  box(5.135,1.63,-5.95,.31,2.86,.14,plaster)
@@ -187,15 +182,7 @@ async function start(){
   box(7,.31,z-Math.sign(z)*.083,4,.14,.045,bronze)
   for(let i=0;i<9;i++)box(5.22+i*.135,1.6,z-Math.sign(z)*.105,.07,2.82,.08,wood)
  }
- const fabric=document.createElement('canvas')
- fabric.width=fabric.height=256
- const weave=fabric.getContext('2d')
- weave.fillStyle='#e5dac5';weave.fillRect(0,0,256,256)
- weave.fillStyle='#85684958'
- for(let i=0;i<256;i+=4){
-  weave.fillRect(i,0,1,256);weave.fillRect(0,i,256,1)
- }
- const cloth=mat(0xbeb196,{map:new T.CanvasTexture(fabric)})
+ const cloth=mat(0xbeb196,'linen')
  box(7,.245,-1,3.47,.012,4.98,cloth)
  for(const x of [5.36,8.64])box(x,.253,-1,.024,.005,4.84,bronze)
  for(const z of [-3.4,1.4])box(7,.253,z,3.3,.005,.024,bronze)
@@ -208,13 +195,13 @@ async function start(){
  for(const y of [.67,1.73,2.23])box(8.69,y,-1,.4,.045,5.3,wood)
  box(8.67,.46,-1,.41,.43,5.29,bronze)
  for(const y of [1.69,2.19])box(8.56,y,-1,.017,.012,5.2,warm)
- const ceramic=mat(0xc5bcaa)
+ const ceramic=mat(0xc5bcaa,"ceramic")
  box(7,1.044,-1,.31,.006,3.95,cloth)
- const vase=mat(0x35534b)
+ const vase=mat(0x35534b,"ceramic")
  for(const z of [-1.88,-.14]){
   add(new T.Mesh(new T.CylinderGeometry(.075,.106,.22,24),vase),7,1.157,z)
   // Small sprays of rounded, alternating eucalyptus leaves.
-  const sprig=mat(0x506e48,{side:T.DoubleSide})
+  const sprig=new T.MeshLambertMaterial({color:0x506e48,side:T.DoubleSide})
   batches.set(sprig,[])
   for(let i=0;i<5;i++){
    const a=i*2.4+z,len=.25+.09*Math.cos(i*3)
