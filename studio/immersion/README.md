@@ -122,3 +122,11 @@ Run `node immersion/joinery.test.mjs` for passage, sink, moving subassemblies an
 The three eucalypts have independent centre lines and branch angles. Each of the 24 crown origins is the end of a tapered twig. The trunk, branch and buttress meshes share a bark texture with vertical repeat. They retain the Tree-0 grouping in the schedule. The nine planting islands retain their centres and per-species instance order. Rotations, individual leaf folds, flower tips and grass colours vary deterministically. Wind uses a common position-based sway with a smaller free-tip ripple. Static exports use the detailed, still shapes.
 
 The five instanced botanical batches total 322,984 near and 83,884 distant triangles at default counts. These counts exclude the woody skeleton, merged ground grass and imported assets. The orthographic viewer uses vertical span to approximate perspective distance at 31 degrees. Run `node immersion/botany.test.mjs` to check both levels, deterministic branching and the site bounds. Plant sizes in CSV reflect the detail level on entry to engineering mode. The GLB stores 57 bark meshes as separate parts under one shared schedule ID.
+
+## V30 close-up finishes
+
+Sandstone, oak, linen and brushed metal use 1024 × 1024 base colour, tangent normal and packed ORM maps. Other sets remain at 512. At startup the browser selects 512 for every set below 650 CSS pixels, with data saving enabled or on devices reporting at most 4 GB. Resizing or changing frame quality does not rebake the maps. The export uses full size. Maps are generated locally only in the 3D viewer. Full resolution adds about 48 MiB of GPU texture storage including mipmaps assuming uncompressed RGBA8, excluding temporary CPU buffers.
+
+Repeat lengths are unchanged, including when swapping finishes. Surface relief and occlusion are procedural approximations. Brushed metal uses directional texture detail with isotropic specular response. The only displaced surface is still the sandstone paving.
+
+Run node immersion/finishes.test.mjs for both budgets and python immersion/check_materials.py model.glb --delivery --v30 to check embedded texture dimensions, UVs and panel metadata.

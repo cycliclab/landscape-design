@@ -84,7 +84,7 @@ async function start(){
   placements[i].push(new T.Matrix4().compose(V(x,y,z),new T.Quaternion().setFromAxisAngle(V(0,1,0),angle),V(k,k*stretch,k)))
  }
  function add(o,x=0,y=0,z=0){scene.add(o);o.position.set(x,y,z);return o}
- const {finish:mat,panel,maps}=palette()
+ const {finish:mat,panel,maps}=palette(innerWidth<650||navigator.connection?.saveData||navigator.deviceMemory<=4)
  const solid=color=>new T.MeshBasicMaterial({color})
  const concrete=mat(0x998678), bronze=mat(0x654b39,"brushed"),charcoal=mat(0x282a28,"powder"),wood=mat(0x966348,"oak")
  const warm=solid(0xffc676),lamp=solid(0xffe6a8),floor=mat(0x74665a)

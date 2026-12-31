@@ -18,48 +18,80 @@ function field(n,freq,random){
   return ((1-u)*at(a,b)+u*at(a+1,b))*(1-v)+((1-u)*at(a,b+1)+u*at(a+1,b+1))*v
  }
 }
-function bake(name){
- const [scale,rough,metal,gain]=recipes[name],n=512,N=n*n
- let seed=name.charCodeAt(0)*227+name.length
+// Generate the same physical repeat for both budgets. The export always
+// requests the full maps. Only the height field driving paving is retained.
+const detailed=new Set(['sandstone','oak','linen','brushed'])
+export function surface(name,compact=false){
+ const [scale,rough,metal,gain]=recipes[name]
+ const n=!compact&&detailed.has(name)?1024:512,N=n*n
+ let seed=37
+ for(const ch of name)seed=seed*31%2147483647+ch.charCodeAt(0)
  const random=()=> (seed=seed*16807%2147483647)/2147483647
- const [low,mid,fine]=[5,22,116].map(f=>field(n,f,random))
- const height=new Float32Array(N),tint=new Uint8ClampedArray(N)
- for(let i=0;i<N;i++){
-  const x=i%n,y=i>>9,u=x*tau/n,v=y*tau/n
-  const a=low(x,y),b=mid(x,y),c=fine(x,y),dust=random()-.5
-  let h=.27*a+.2*b+.23*c+.24*dust
-  let tone=227+32*a+17*b+10*c+16*dust
-  if(name==='oak'){
-   const p=v+.032*Math.sin(u*2+v)+.045*a+.009*b
-   const vein=Math.pow(.5+.5*Math.sin(37*p+3*Math.sin(p*4)),5)
-   h=.15*Math.sin(132*p)+.28*vein+.16*dust
-   tone=228-40*vein+17*Math.sin(8*p)+16*h+18*a
-  }else if(name==='linen'){
-   const weave=Math.sin(82*u)*Math.sin(82*v)
-   h=.32*weave+.13*dust;tone=226+58*h
-  }else if(name==='brushed'){
-   h=.42*mid(x,y*9)+dust*.22+.2*Math.sin(147*v)
-   tone=228+58*h
-  }else if(name==='sandstone'||name==='basalt'){
-   const strata=Math.sin(9*v+5*a+1.6*b+.7*Math.sin(u))
-   const pore=Math.max(0,-c-dust*.48-.34)
-   h+=.11*strata-pore;tone+=9*strata-135*pore
-  }else if(name==='soil'){
-   h+=.3*dust;tone+=85*h
-  }else if(name==='powder'||name==='ceramic')tone=237+11*dust
-  height[i]=h;tint[i]=tone
- }
+ const [low,mid,fine,micro]=[5,22,116,n/2].map(f=>field(n,f,random))
+ const height=new Float32Array(N)
  const albedo=new Uint8ClampedArray(4*N),normal=albedo.slice(),orm=albedo.slice()
  for(let i=0;i<N;i++){
-  const x=i%n,y=i-x,h=height[i],k=i*4
-  const dx=(height[y+(x+n-1)%n]-height[y+(x+1)%n])*gain
-  const dy=(height[(i+n)%N]-height[(i+N-n)%N])*gain
-  const l=127/Math.sqrt(1+dx*dx+dy*dy)
-  normal[k]=128+l*dx;normal[k+1]=128+l*dy;normal[k+2]=128+l
-  albedo[k]=tint[i];albedo[k+1]=tint[i];albedo[k+2]=tint[i]
-  orm[k]=255+Math.min(0,h)*107;orm[k+1]=255*rough-87*h;orm[k+2]=255*metal
+  const x=i%n,y=Math.floor(i/n),u=x*tau/n,v=y*tau/n,k=i*4
+  const a=low(x,y),b=mid(x,y),c=fine(x,y),grain=micro(x,y),dust=random()-.5
+  let h=.27*a+.2*b+.23*c+.16*dust
+  let tone=227+32*a+17*b+10*c+16*dust
+  let warmth=0,matte=0
+  if(name==='oak'){
+   // Bow the rings and latewood fibres together along the long UV axis.
+   const p=v+.026*Math.sin(2*u+v)+.066*a+.007*b
+   const ring=31*p+3*Math.sin(4*p)+.4*Math.sin(u+7*p)
+   const band=Math.pow(.5+.5*Math.cos(ring),6)
+   const strand=Math.sin(143*p+1.3*b)*(.35+.65*Math.abs(c))
+   const vessel=Math.max(0,-mid(x,y*8)-.23)
+   h=.09*strand-.18*band-.56*vessel+.09*grain+.06*dust
+   tone=230+16*Math.sin(7*p)+20*a-36*band-93*vessel+11*strand+9*dust
+   warmth=6*band+9*b;matte=.12*vessel+.05*b
+  }else if(name==='linen'){
+   // Two yarns per cycle. A raised warp crosses a recessed weft.
+   const warp=Math.cos(84*u+.36*b),weft=Math.cos(84*v+.32*a)
+   const over=warp*weft,loops=(warp*warp+weft*weft)/2
+   const lint=.12*grain+.09*dust
+   h=.28*loops+.19*over+lint
+   tone=211+43*loops+14*over+82*lint+10*b
+   matte=.045*grain+.024*b
+  }else if(name==='brushed'){
+   const scratch=.42*mid(x,y*11)+.58*low(x,y*(n===1024?89:43))
+   h=.46*scratch+.16*dust
+   tone=228+48*scratch+14*dust;matte=-.04*scratch+.06*grain
+  }else if(name==='sandstone'){
+   const bedding=Math.sin(6*v+3*a+1.25*b+.6*Math.sin(u))
+   const seam=Math.pow(.5+.5*bedding,9)
+   const pore=Math.max(0,-c-.46*grain-.22*dust-.31)
+   h=.21*a+.15*b+.12*c+.14*grain+.095*dust-.92*pore-.08*seam
+   tone=231+30*a+13*b+11*c+13*grain+11*dust-14*seam-144*pore
+   warmth=11*a+5*b+6*seam;matte=.14*pore+.055*grain
+  }else if(name==='basalt'){
+   const pits=Math.max(0,-grain-.35*c-.29)
+   h+=.2*grain-.85*pits;tone+=23*grain-90*pits;matte=.14*pits
+  }else if(name==='soil'){
+   h+=.3*dust;tone+=85*h
+  }else if(name==='powder'){
+   // Fine orange peel in the coating, without large metallic streaks.
+   h=.22*c+.19*grain+.12*dust;tone=236+11*grain+7*dust
+   matte=.07*grain+.035*b
+  }else if(name==='ceramic')tone=237+11*dust
+  height[i]=h
+  albedo[k]=tone+warmth;albedo[k+1]=tone;albedo[k+2]=tone-warmth
+  orm[k]=255+Math.min(0,h)*107;orm[k+1]=255*(rough+matte)-87*h;orm[k+2]=255*metal
   albedo[k+3]=normal[k+3]=orm[k+3]=255
  }
+ const strength=gain*n/512
+ for(let i=0;i<N;i++){
+  const x=i%n,y=i-x,k=i*4
+  const dx=(height[y+(x+n-1)%n]-height[y+(x+1)%n])*strength
+  const dy=(height[(i+n)%N]-height[(i+N-n)%N])*strength
+  const l=127/Math.sqrt(1+dx*dx+dy*dy)
+  normal[k]=128+l*dx;normal[k+1]=128+l*dy;normal[k+2]=128+l
+ }
+ return {scale,n,height,albedo,normal,orm}
+}
+function bake(name,compact){
+ const {scale,n,height,albedo,normal,orm}=surface(name,compact)
  function map(data,role){
   const c=document.createElement('canvas');c.width=c.height=n
   c.getContext('2d').putImageData(new ImageData(data,n,n),0,0)
@@ -68,12 +100,12 @@ function bake(name){
   if(role==='base')tex.colorSpace=T.SRGBColorSpace
   return tex
  }
- return {scale,height,map:map(albedo,'base'),normalMap:map(normal,'normal'),orm:map(orm,'orm')}
+ return {scale,n,height:name==='sandstone'?height:null,map:map(albedo,'base'),normalMap:map(normal,'normal'),orm:map(orm,'orm')}
 }
-export function palette(){
+export function palette(compact=false){
  const maps=new Map()
  function finish(color,name='concrete'){
-  if(!maps.has(name))maps.set(name,bake(name))
+  if(!maps.has(name))maps.set(name,bake(name,compact))
   const {map,normalMap,orm}=maps.get(name)
   const m=new T.MeshStandardMaterial({color,map,normalMap,roughnessMap:orm,aoMap:orm,
    metalnessMap:orm,metalness:1,roughness:1})
@@ -95,7 +127,8 @@ export function palette(){
    const s=(xyz[u]+origin[u])/scale+shift,t=(xyz[v]+origin[v])/scale+shift*.53
    uv.setXY(i,s,t)
    if(relief&&normal.getY(i)>0&&Math.abs(xyz[0])<w*.49&&Math.abs(xyz[2])<d*.49){
-    const j=(Math.floor(s*512)&511)+512*(Math.floor(-t*512)&511)
+    const {n}=set,mask=n-1
+    const j=(Math.floor(s*n)&mask)+n*(Math.floor(-t*n)&mask)
     p.setY(i,xyz[1]+.0025*set.height[j])
    }
   }

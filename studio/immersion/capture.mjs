@@ -2,6 +2,7 @@
 import {readFileSync as read,writeFileSync as write} from 'node:fs'
 import {build} from 'esbuild'
 const source="import {quantities} from './quantities.js'\n"+read('immersion/garden.js','utf8')
+ .replace(/=palette\(.*\)/,'=palette(false)')
  .replace('if(!batches.has(m))batches.set(m,[])',`
   const geo=panel(x,y,z,w,h,d,m)
   const points=Array.from(geo.attributes.position.array),uv=Array.from(geo.attributes.uv.array)

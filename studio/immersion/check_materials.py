@@ -7,6 +7,15 @@ with Path(sys.argv[1]).open('rb') as f:
     assert magic==b'glTF' and version==2 and kind==b'JSON'
     assert length==Path(sys.argv[1]).stat().st_size
     model=json.loads(f.read(size))
+    binary=f.tell()+8
+def check_size(texture,key):
+    image=model['images'][model['textures'][texture['index']]['source']]
+    view=model['bufferViews'][image['bufferView']]
+    size=1024 if key in {'sandstone','oak','brushed','linen'} else 512
+    with Path(sys.argv[1]).open('rb') as data:
+        data.seek(binary+view.get('byteOffset',0))
+        header=data.read(24)
+    assert header[:4]==b'\x89PNG' and struct.unpack('>II',header[16:24])==(size,size),image
 assert all('bufferView' in image for image in model['images'])
 surfaces=set()
 textured=0
@@ -28,6 +37,9 @@ for mesh in model['meshes']:
         if key=='bark':continue
         assert 'normalTexture' in mat
         assert mat['occlusionTexture']['index']==pbr['metallicRoughnessTexture']['index']
+        if '--v30' in sys.argv:
+            for tex in [pbr['baseColorTexture'],pbr['metallicRoughnessTexture'],mat['normalTexture']]:
+                check_size(tex,key)
         surfaces.add(key)
 assert len(surfaces)==9 and textured>=1091
 print('PASS',len(surfaces),'PBR families,',textured,'UV primitives')
