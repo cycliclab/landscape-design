@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
         return records
     click('engineOpen','explode25')
     shot('exploded')
-    original=quantities('Red-Hill-V28')
+    original=quantities('Red-Hill-V29')
     assert len(original)==1575
     assert original['panel-1072'][14]=='玻璃压条'
     assert original['panel-1294'][14]=='沙发底座'
