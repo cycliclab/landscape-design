@@ -7,7 +7,7 @@ import {variants} from './variants.js'
 import {designer} from './designer.js'
 import {inspect,ranges} from './inspect.js'
 import {climate} from './climate.js'
-import {bakeFloor,groundLighting} from './sky.js'
+import {bakeFloor,groundLighting,contactMotion} from './sky.js'
 import {palette} from './finishes.js'
 import {planting,islands} from './botany.js'
 import {rooms} from './architecture.js'
@@ -15,7 +15,7 @@ import {basin,poolSpec} from './pool.js'
 import {site,survey} from './maquette.js'
 import {woodland,lantern} from './woodland.js'
 import {allowed,route,planterZ} from './path.js'
-import {poolSurface} from './detail.js'
+import {poolSurface,underwater,glazing} from './detail.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
@@ -143,12 +143,7 @@ async function start(){
  inner.rotation.y=Math.PI/2
  pool.name='Water';glass.name='Glass'
  const gl=glass.material
- gl.uniforms.skyTint={value:new T.Color()}
- gl.transparent=true;gl.depthWrite=false
- gl.vertexShader='varying vec3 pane;\n'+gl.vertexShader.replace('vUv =','pane=(modelMatrix*vec4(position,1.)).xyz; vUv =')
- gl.fragmentShader='uniform vec3 skyTint; varying vec3 pane;\n'+gl.fragmentShader.replace(
-  'vec4( blendOverlay( base.rgb, color ), 1.0 )',
-  'isOrthographic ? vec4(.15,.22,.23,.32) : vec4((base.rgb+skyTint*(1.-base.a)*.42)*vec3(.85,.97,1.)+vec3(.007,.014,.016),.32+.53*pow(1.-abs(normalize(cameraPosition-pane).x),3.))')
+ glazing(gl)
  let revision=0
  for(const mirror of [glass,pool]){
   let cached=-1
@@ -165,6 +160,7 @@ async function start(){
  }
  poolSurface(pool.material)
  const water=pool.material
+ underwater(finishes.tile,water)
  water.transparent=true;water.depthWrite=false
  // Timber pavilion, a screened dining room and stepped landing.
  phase=4
@@ -211,7 +207,8 @@ async function start(){
  }
  const cloth=mat(0xbeb196,'linen')
  phase=8
- box(7,.244,-1,3.47,.014,4.98,cloth)
+ const rug=cloth.clone()
+ box(7,.244,-1,3.47,.014,4.98,rug)
  for(const x of [5.36,8.64])box(x,.253,-1,.024,.005,4.84,bronze)
  for(const z of [-3.4,1.4])box(7,.253,z,3.3,.005,.024,bronze)
  for(const [x,z] of [[7.97,3.96]]){
@@ -268,13 +265,22 @@ async function start(){
  box(9.13,1.62,-1,.085,3,14.1,bronze)
  for(let i=0;i<90;i++)box(9.2,1.62,-7.93+i*.156,.08,3,.125,wood)
  for(let z of [-6,-4,2,4])for(let i=0;i<12;i++)box(4.98,1.6,z+.16*i,.2,2.9,.1,wood)
+ function shadeAt(id,x,y,z,w,d){
+  const patch=new T.PlaneGeometry(w,d).rotateX(-Math.PI/2).translate(x,y,z)
+  patch.name=id
+  contacts.push(patch)
+ }
+ shadeAt('sofa',6.4,.239,4.25,3.02,1.42)
+ shadeAt('coffee',6.35,.239,2.965,1.56,.86)
+ for(const x of [6.48,7.52])for(const z of [-2.7,.7])shadeAt('',x,.253,z,.36,.36)
  contacts.push(new T.PlaneGeometry(2.93,5.2).rotateX(-Math.PI/2).translate(7,.258,-1))
  phase=8
  box(7,.955,-1,1.35,.08,4,wood)
  for(let x of [6.48,7.52])for(let z of [-2.7,.7])box(x,.583,z,.09,.664,.09,bronze)
  for(let x of [6,8])for(let z of [-2.4,-1.5,-.6,.3]){
   furniture='chair-'+x+'-'+z
-  contacts.push(new T.PlaneGeometry(.94,.96).rotateX(-Math.PI/2).translate(x,.259,z))
+  shadeAt(furniture,x,.259,z,.94,.96)
+  for(const dx of [-.19,.19])for(const dz of [-.19,.19])shadeAt(furniture,x+dx,.253,z+dz,.21,.21)
   for(const dx of [-.19,.19])for(const dz of [-.19,.19])
    box(x+dx,.46625,z+dz,.042,.4305,.042,bronze)
   box(x,.709,z,.48,.055,.52,wood)
@@ -317,7 +323,9 @@ async function start(){
  const falloff=shadeBrush.createRadialGradient(32,32,0,32,32,32)
  falloff.addColorStop(0,'#160c04be');falloff.addColorStop(.45,'#160c045e');falloff.addColorStop(1,'#160c0400')
  shadeBrush.fillStyle=falloff;shadeBrush.fillRect(0,0,64,64)
- add(new T.Mesh(mergeGeometries(contacts),new T.MeshBasicMaterial({
+ const patches=mergeGeometries(contacts)
+ const moveShade=contactMotion(patches,contacts)
+ add(new T.Mesh(patches,new T.MeshBasicMaterial({
   map:new T.CanvasTexture(shade),transparent:true,depthWrite:false
  })))
  models.forEach(({g,mat},i)=>{
@@ -326,10 +334,11 @@ async function start(){
  })
  const grove=woodland(batches)
  const plants=planting(scene,grove.crowns)
- const ground=bakeFloor(boxes)
+ for(const m of stones)m.userData.exposed=true
+ const ground=bakeFloor(boxes.filter((_,i)=>!schedule[i].family),innerWidth<650||navigator.deviceMemory<=4)
  for(const [material,list] of batches){
   const geo=mergeGeometries(list.map(g=>g.index?g.toNonIndexed():g))
-  if(stones.includes(material)||oak.includes(material))groundLighting(material,geo,ground)
+  if(stones.includes(material)||oak.includes(material)||material===rug)groundLighting(material,geo,ground)
   const part=add(new T.Mesh(geo,material))
   part.userData.ranges=ranges(list)
   if(list===grove.trunks)part.name='Tree'
@@ -388,7 +397,7 @@ async function start(){
  setRoof(true)
  roof.onclick=()=>setRoof(!roofParts[0].visible)
  const display=quality(renderer,sun,pool,glass,$('#quality'))
- const catalog=variants(scene,mat,maps,roofParts)
+ const catalog=variants(scene,mat,maps,roofParts,moveShade)
  catalog.schedule=schedule
  controls(renderer,scene,cam,environment,catalog,display,(sec,changed,board,orbitCamera)=>{
   if(changed)revision++

@@ -36,9 +36,9 @@ export function skyProbe(overcast){
 
 // Bake a footprint light map once from the actual wall, step and cabinet
 // schedule. R,G,B carry warm spill, alpha carries short-range horizon AO.
-export function bakeFloor(boxes){
- const n=192,h=new Float32Array(n*n),data=new Uint8Array(n*n*4)
- const index=v=>clamp(Math.floor((v+12)*8),0,n-1)
+export function bakeFloor(boxes,compact=false){
+ const rate=compact?8:16,n=24*rate,h=new Float32Array(n*n),data=new Uint8Array(n*n*4)
+ const index=v=>clamp(Math.floor((v+12)*rate),0,n-1)
  for(const [x,y,z,w,b,d] of boxes){
   if(y-b/2>.38||y+b/2<.03)continue
   for(let v=index(z-d/2);v<=index(z+d/2);v++)for(let u=index(x-w/2);u<=index(x+w/2);u++){
@@ -46,21 +46,24 @@ export function bakeFloor(boxes){
   }
  }
  const rays=Array.from({length:12},(_,j)=>[Math.cos(j*Math.PI/6),Math.sin(j*Math.PI/6)])
+ const samples=rays.map(([a,b])=>(compact?[1,2,4,7,12]:[1,2,4,8,14,24]).map(r=>({
+  du:Math.round(a*r),dv:Math.round(b*r),slope:rate/r,weight:Math.exp(-1.04*r/rate)
+ })))
  const lamps=[[-3.4,-6],[-3.4,-1],[-3.4,3],[-3.4,7],[2.75,6.6],[2.75,-6.5],[0,-4.8]]
  for(let i=0;i<n*n;i++){
-  const u=i%n,v=Math.floor(i/n),x=(u+.5)/8-12,z=(v+.5)/8-12
+  const u=i%n,v=Math.floor(i/n),x=(u+.5)/rate-12,z=(v+.5)/rate-12
   let occ=0,spill=.78*Math.exp(-2.4*Math.abs(x-3.15))*smoothstep(7.5-Math.abs(z+1),0,1)
-  for(const [a,b] of rays){
+  for(const ray of samples){
    let horizon=0
-   for(const r of [1,2,4,7,12]){
-    const y=h[clamp(v+Math.round(b*r),0,n-1)*n+clamp(u+Math.round(a*r),0,n-1)]-h[i]
-    horizon=Math.max(horizon,Math.min(1,y*8/r)*Math.exp(-.13*r))
+   for(const {du,dv,slope,weight} of ray){
+    const y=h[clamp(v+dv,0,n-1)*n+clamp(u+du,0,n-1)]-h[i]
+    horizon=Math.max(horizon,Math.min(1,y*slope)*weight)
    }
    occ+=horizon
   }
   for(const [a,b] of lamps)spill+=.86*Math.exp(-1.65*((x-a)**2+(z-b)**2))
   spill=Math.min(1,spill)
-  data.set([255*spill,125*spill,42*spill,255*(1-.86*occ/12)],4*i)
+  data.set([255*spill,125*spill,42*spill,255*(1-.94*occ/12)],4*i)
  }
  const map=new T.DataTexture(data,n,n)
  map.channel=1;map.minFilter=map.magFilter=T.LinearFilter;map.needsUpdate=true
@@ -78,8 +81,36 @@ export function groundLighting(material,geometry,map){
   shader.fragmentShader=shader.fragmentShader.replace('#include <aomap_fragment>',`
     #include <aomap_fragment>
     float horizonAO=texture2D(lightMap,vLightMapUv).a;
-    reflectedLight.indirectDiffuse*=horizonAO;
+    // A small warm return from surrounding timber and stone. Use only
+    // indirect energy and retain neutral daylight on the open path.
+    float shelter=1.-horizonAO;
+    vec3 bounce=vec3(.31,.18,.085)*shelter;
+    reflectedLight.indirectDiffuse*=horizonAO*(1.+bounce);
+    reflectedLight.directDiffuse*=1.-.26*shelter;
     reflectedLight.indirectSpecular*=horizonAO;
   `)
+ }
+}
+
+// Each contact patch has four vertices. Apply offsets relative to the
+// original batch, so undo and design comparisons cannot accumulate drift.
+export function contactMotion(geometry,patches){
+ const position=geometry.attributes.position,base=position.array.slice()
+ let start=0
+ const moving=[]
+ for(const patch of patches){
+  const end=start+patch.attributes.position.count
+  if(patch.name)moving.push({start,end,id:patch.name})
+  start=end
+ }
+ return offsets=>{
+  for(const {start,end,id} of moving){
+   const [dx,dz]=offsets[id]||[0,0]
+   for(let i=start;i<end;i++){
+    position.setX(i,base[3*i]+dx)
+    position.setZ(i,base[3*i+2]+dz)
+   }
+  }
+  position.needsUpdate=true
  }
 }

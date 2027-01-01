@@ -1,9 +1,10 @@
+import {groundLighting} from './sky.js'
 import {layoutBounds} from './path.js'
 import * as T from 'three'
 import {species} from './plan.js'
 
 // Index the original draw batches. Unchanged objects retain their original draw calls.
-export function variants(scene,finish,maps,roofParts){
+export function variants(scene,finish,maps,roofParts,moveShade=()=>{}){
  const panels=new Map(),stock=new Map(),furniture=new Set(),sources=new Map()
  const undo=[],overlays=[]
  for(const o of scene.children){
@@ -38,6 +39,17 @@ export function variants(scene,finish,maps,roofParts){
    const mat=finish(surface.color,surface.finish)
    const uv=geo.attributes.uv,scale=maps.get(o.material.name).scale/maps.get(mat.name).scale
    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*scale,uv.getY(i)*scale)
+   if(o.material.lightMap){
+    groundLighting(mat,geo,o.material.lightMap)
+    mat.lightMapIntensity=o.material.lightMapIntensity
+    if(o.material.userData.exposed){
+     mat.userData.exposed=true
+     mat.userData.dry=mat.color.clone()
+     mat.roughness=o.material.roughness
+     if(mat.roughness<1)mat.color.multiplyScalar(.68)
+    }
+   }
+   if(o.material.userData.submerged)mat.onBeforeCompile=o.material.onBeforeCompile
    const mesh=new T.Mesh(geo,mat)
    mesh.name=range.label;mesh.userData={id,family}
    mesh.castShadow=o.castShadow;mesh.receiveShadow=true
@@ -65,6 +77,7 @@ export function variants(scene,finish,maps,roofParts){
  let current
  function render(plan){
   current=plan
+  moveShade(plan.offsets)
   layoutBounds(plan.offsets)
   while(undo.length)undo.pop()()
   overlays.length=0

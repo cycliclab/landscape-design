@@ -22,9 +22,8 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
   <button id="png">${t('Save transparent PNG','保存透明背景 PNG')}</button>`
  const hour=$('#hour'),wind=$('#wind'),weather=$('#weather'),season=$('#season'),back=$('#backdrop')
  hour.value=showroom?720:1080;season.value='summer'
- const probes=new Map(),pavers=[],earth=[]
+ const probes=new Map(),earth=[]
  scene.traverse(o=>{
-  if(o.material?.lightMap)pavers.push(o.material)
   if(o.material?.name==='soil'&&o.material.color.getHex()===0x738054)earth.push(o.material)
  })
  const pools=new T.Group()
@@ -73,7 +72,8 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
   sun.shadow.radius=2+cloud*3;renderer.shadowMap.needsUpdate=true
   const sky=color.set(0x293851).lerp(new T.Color(0xa3c6e2),day).lerp(new T.Color(0xf4b889),sunset*.4).lerp(new T.Color(0x9eabb9),cloud*day)
   for(const m of [water,gl])m.uniforms.skyTint.value.copy(sky)
-  water.uniforms.sunlight.value=1-lamps
+  water.uniforms.sunlight.value=(1-lamps)*(1-.29*cloud)
+  water.uniforms.beam.value.set(dir.x,day*(1-cloud)**2*dir.y,dir.z)
   scene.fog.color.copy(sky)
   document.body.classList.toggle('dusk',back.value==='dark'||(back.value==='auto'&&dark))
   document.body.classList.toggle('transparent',back.value==='clear')
@@ -87,8 +87,11 @@ export function climate({renderer,scene,cam,hemi,sun,water,gl,lamp,warm,pendants
   }
   glow.opacity=.45*lamps
   pools.visible=wet
-  for(const m of pavers){
+  for(const o of scene.children){
+   const m=o.material
+   if(!m?.lightMap)continue
    m.lightMapIntensity=lamps*2.4
+   if(!m.userData.exposed)continue
    m.roughness=wet?.33:1
    m.userData.dry??=m.color.clone()
    m.color.copy(m.userData.dry).multiplyScalar(wet?.68:1)

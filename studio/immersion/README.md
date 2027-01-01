@@ -130,3 +130,11 @@ Sandstone, oak, linen and brushed metal use 1024 × 1024 base colour, tangent no
 Repeat lengths are unchanged, including when swapping finishes. Surface relief and occlusion are procedural approximations. Brushed metal uses directional texture detail with isotropic specular response. The only displaced surface is still the sandstone paving.
 
 Run node immersion/finishes.test.mjs for both budgets and python immersion/check_materials.py model.glb --delivery --v30 to check embedded texture dimensions, UVs and panel metadata.
+
+## V31 light and shade
+
+Floor horizon visibility uses a 384 × 384 height field, or 192 × 192 for narrow screens and devices reporting at most 4 GB. A local warm tint approximates diffuse return in sheltered areas. Movable furniture is excluded from the static field. Its soft contact patches follow the absolute plan offsets in one merged draw call. Only exposed terrace slabs receive wet darkening. Replacement finishes retain floor lighting or submerged tile shading.
+
+The exterior glass uses a grazing-angle blend and a narrow perimeter tint. The pool uses the existing reflection pass. An analytic caustic pattern modulates direct diffuse lighting on the submerged shell, steps and shelf. It follows sun direction, cloud cover and the water clock. The surface still approximates transmission. These viewer effects do not change static geometry, baked PBR textures or the schedule. Keep the V30 Blender and GLB files for static presentation.
+
+Run node immersion/lighting.test.mjs for the shader hooks, horizon falloff and reversible patch offsets. Run python immersion/test_climate.py after building to exercise weather and export.
